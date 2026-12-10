@@ -240,6 +240,7 @@
     </div>
     <div class="ctrls">
       <label class="chk"><input type="checkbox" id="nxOnlyRem"> عرض البنود ذات الكميات الباقية فقط</label>
+      <label class="chk"><input type="checkbox" id="nxOnlyCur"> عرض البنود ذات القيمة الحالية فقط</label>
       <div class="sp"></div>
       <span class="nxedit" id="nxEditNote" style="display:none"></span><button class="btn" id="nxCancelEdit" style="display:none">✕ إلغاء التعديل</button>
       <button class="btn primary" id="nxCreate" disabled>✓ إنشاء المستخلص</button>
@@ -429,23 +430,31 @@ pvC.addEventListener('change',()=>{const ci=pvC.value;pvS.innerHTML='';
   pvS.value=MATRIX[+ci].s.length-1;renderPV();});
 pvS.addEventListener('change',renderPV);
 document.getElementById('pvOnlyCur').addEventListener('change',()=>{if(pvC.value!=='')renderPV();});
+function headsFor(items){const H=new Set();items.forEach(ri=>{let need=BOQ_ROWS[ri].dep,first=true;
+  for(let k=ri-1;k>=0;k--){const r=BOQ_ROWS[k];if(r.sub)break;if(r.it)continue;const isBab=/الباب/.test(r.d);
+    if(first||r.dep<need||isBab){H.add(k);first=false;need=Math.min(need,r.dep);}if(isBab)break;}});return H;}
+/* mode: 'all' | 'cur' (current value only) | 'any' (any previous or current value — for export) */
+function pvRows(ci,si,mode){const cur=snapMap(ci,si),prev=snapMap(ci,si-1);let cnt=0,val=0;const info=new Map();
+  BOQ_ROWS.forEach((r,ri)=>{if(!r.it)return;const cv=cur.get(ri)||[0,0,0],pv=prev.get(ri)||[0,0,0];const cq=cv[0]-pv[0],cp=cv[1]-pv[1],incT=cv[2]-pv[2];
+    const hasCur=Math.abs(cq)>1e-6||Math.abs(cp)>1e-6||Math.abs(incT)>1e-6;if(hasCur){cnt++;val+=incT;}
+    const hasAny=hasCur||Math.abs(cv[0])>1e-6||Math.abs(cv[1])>1e-6||Math.abs(cv[2])>1e-6;info.set(ri,{cv,pv,cq,cp,hasCur,hasAny});});
+  const keep=mode==='all'?null:new Set([...info].filter(([ri,x])=>mode==='cur'?x.hasCur:x.hasAny).map(([ri])=>ri));const H=keep?headsFor([...keep]):null;
+  let out='';BOQ_ROWS.forEach((r,ri)=>{const cls=rowClass(r);
+    if(cls!=='it'){if(keep&&!H.has(ri))return;out+=`<tr class="${cls}"><td class="n">${r.a||''}</td><td colspan="9"><div class="idesc">${r.d}</div></td></tr>`;return;}
+    if(keep&&!keep.has(ri))return;const {cv,pv,cq,cp}=info.get(ri);const qChg=Math.abs(cq)>1e-6,pChg=Math.abs(cp)>1e-6;
+    out+=`<tr class="it"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div></td><td class="n">${r.p!=null?fmt(r.p):''}</td>
+      <td class="prev n">${fmt2(pv[0])}</td><td class="n ${qChg?'chg':''}">${fmt2(cq)}</td><td class="tot n">${fmt2(cv[0])}</td>
+      <td class="prev pct">${(pv[1]*100).toFixed(0)}٪</td><td class="pct ${pChg?'chg':''}">${(cp*100).toFixed(0)}٪</td><td class="tot pct">${(cv[1]*100).toFixed(0)}٪</td>
+      <td class="tot n">${fmt(cv[2])}</td></tr>`;});
+  return {out,cnt,val};}
 function renderPV(){const ci=+pvC.value,si=+pvS.value;const cur=snapMap(ci,si),prev=snapMap(ci,si-1);const only=document.getElementById('pvOnlyCur').checked;
   const head=`<div class="fbwrap"><table class="fboq"><thead><tr>
     <th style="width:60px">رقم البند</th><th>اسم البند</th><th style="width:72px">الفئة</th>
     <th style="width:78px">كمية سابقة</th><th style="width:78px">كمية حالية</th><th style="width:84px">إجمالي الكمية</th>
     <th style="width:66px">نسبة سابقة</th><th style="width:66px">نسبة حالية</th><th style="width:72px">إجمالي النسبة</th>
     <th style="width:104px">إجمالي الأعمال</th></tr></thead><tbody>`;
-  let cnt=0,val=0,out='';
-  BOQ_ROWS.forEach((r,ri)=>{const cls=rowClass(r);
-    if(cls!=='it'){if(only)return;out+=`<tr class="${cls}"><td class="n">${r.a||''}</td><td colspan="9"><div class="idesc">${r.d}</div></td></tr>`;return;}
-    const cv=cur.get(ri)||[0,0,0],pv=prev.get(ri)||[0,0,0];const cq=cv[0]-pv[0],cp=cv[1]-pv[1],incT=cv[2]-pv[2];
-    const hasCur=Math.abs(cq)>1e-6||Math.abs(cp)>1e-6||Math.abs(incT)>1e-6;if(hasCur){cnt++;val+=incT;}
-    if(only&&!hasCur)return;const qChg=Math.abs(cq)>1e-6,pChg=Math.abs(cp)>1e-6;
-    out+=`<tr class="it"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div></td><td class="n">${r.p!=null?fmt(r.p):''}</td>
-      <td class="prev n">${fmt2(pv[0])}</td><td class="n ${qChg?'chg':''}">${fmt2(cq)}</td><td class="tot n">${fmt2(cv[0])}</td>
-      <td class="prev pct">${(pv[1]*100).toFixed(0)}٪</td><td class="pct ${pChg?'chg':''}">${(cp*100).toFixed(0)}٪</td><td class="tot pct">${(cv[1]*100).toFixed(0)}٪</td>
-      <td class="tot n">${fmt(cv[2])}</td></tr>`;});
-  pvArea.innerHTML=head+out+'</tbody></table></div>';setPV(cnt,val);document.getElementById('pvXls').disabled=false;document.getElementById('pvPrint').disabled=false;}
+  const T=pvRows(ci,si,only?'cur':'all');pvArea.innerHTML=head+T.out+'</tbody></table></div>';const cnt=T.cnt,val=T.val;
+  setPV(cnt,val);document.getElementById('pvXls').disabled=false;document.getElementById('pvPrint').disabled=false;}
 
 /* ---------- new extract ---------- */
 const sel=document.getElementById('nxContractor'),nxArea=document.getElementById('nxArea');
@@ -455,7 +464,9 @@ function buildNX(raw,resetNo){nxRaw=raw;const nameWrap=document.getElementById('
   const isNew=(raw==='__new__');nameWrap.style.display=isNew?'':'none';
   if(resetNo)document.getElementById('nxNo').value=isNew?'١':CONTRACTORS[+raw].next;
   document.getElementById('nxCreate').disabled=false;document.getElementById('nxXls').disabled=false;document.getElementById('nxPrint').disabled=false;
-  const prev=isNew?new Map():prevCumMap(+raw);const execAll=execQtyMap();const only=document.getElementById('nxOnlyRem').checked;
+  const prev=isNew?new Map():prevCumMap(+raw);const execAll=execQtyMap();const only=document.getElementById('nxOnlyRem').checked,onlyCur=document.getElementById('nxOnlyCur').checked;
+  const keep=(only||onlyCur)?new Set(BOQ_ROWS.map((r,ri)=>ri).filter(ri=>{const r=BOQ_ROWS[ri];if(!r.it)return false;const st=nxState[raw+'_'+ri];
+    if(onlyCur&&!(st&&(st.q!==''||st.p!=='')))return false;if(only&&(r.q!=null?r.q:0)-(execAll.get(ri)||0)<=1e-6)return false;return true;})):null;const H=keep?headsFor([...keep]):null;
   const head=`<div class="fbwrap"><table class="fboq"><thead><tr>
     <th style="width:58px">رقم البند</th><th>اسم البند</th><th style="width:70px">الفئة</th>
     <th style="width:96px">الكميات المتبقية</th><th style="width:74px">كمية سابقة</th><th style="width:74px">كمية حالية</th><th style="width:90px">إجمالي الكمية</th>
@@ -463,9 +474,9 @@ function buildNX(raw,resetNo){nxRaw=raw;const nameWrap=document.getElementById('
     <th style="width:110px">اجمالي البند</th></tr></thead><tbody>`;
   let out='';
   BOQ_ROWS.forEach((r,ri)=>{const cls=rowClass(r);
-    if(cls!=='it'){if(only)return;out+=`<tr class="${cls}"><td class="n">${r.a||''}</td><td colspan="10"><div class="idesc">${r.d}</div></td></tr>`;return;}
+    if(cls!=='it'){if(keep&&!H.has(ri))return;out+=`<tr class="${cls}"><td class="n">${r.a||''}</td><td colspan="10"><div class="idesc">${r.d}</div></td></tr>`;return;}
     const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1],totQ=r.q!=null?r.q:0,remaining=totQ-(execAll.get(ri)||0);
-    if(only&&remaining<=1e-6)return;const st=nxState[raw+'_'+ri]||{q:'',p:''};
+    if(keep&&!keep.has(ri))return;const st=nxState[raw+'_'+ri]||{q:'',p:''};
     out+=`<tr class="it" data-ri="${ri}"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div></td><td class="n">${r.p!=null?fmt(r.p):''}</td>
       <td class="rem n" data-rem>${fmt2(remaining)}</td><td class="prev n">${fmt2(pQ)}</td><td class="calc n" data-curq>0</td>
       <td><input class="qty" data-totq inputmode="decimal" value="${st.q}" placeholder="${fmt2(pQ)}"></td>
@@ -478,7 +489,7 @@ function buildNX(raw,resetNo){nxRaw=raw;const nameWrap=document.getElementById('
     function rc(){nxState[raw+'_'+ri]={q:inQ.value,p:inP.value};
       const tq=inQ.value===''?null:parseFloat(inQ.value),tp=inP.value===''?null:parseFloat(inP.value)/100;
       const eQ=tq!=null?tq:pQ,eP=tp!=null?tp:(pP>0?pP:1);
-      curQ.textContent=fmt2(eQ-pQ);const rNow=rem0-(eQ-pQ);rem.textContent=fmt2(rNow);rem.style.color=rNow<-1e-6?'#C0453B':'';curP.textContent=((eP-pP)*100).toFixed(1)+'٪';itot.textContent=fmt(eQ*eP*price);updNX();}
+      curQ.textContent=fmt2(eQ-pQ);curQ.classList.toggle('chg',Math.abs(eQ-pQ)>1e-9);curP.classList.toggle('chg',Math.abs(eP-pP)>1e-9);const rNow=rem0-(eQ-pQ);rem.textContent=fmt2(rNow);rem.style.color=rNow<-1e-6?'#C0453B':'';curP.textContent=((eP-pP)*100).toFixed(1)+'٪';itot.textContent=fmt(eQ*eP*price);updNX();}
     inQ.addEventListener('input',rc);inP.addEventListener('input',rc);
     const s0=nxState[raw+'_'+ri];if(s0&&(s0.q!==''||s0.p!==''))rc();});
   updNX();}
@@ -490,6 +501,7 @@ function updNX(){let count=0,val=0;const raw=nxRaw;const isNew=(raw==='__new__')
   document.getElementById('nxCount').textContent=en2ar(count);document.getElementById('nxValue').textContent=fmt(val);}
 sel.addEventListener('change',e=>{if(nxEdit&&e.target.value!==String(nxEdit.ci)){cancelEdit(true);sel.value=e.target.value;}buildNX(e.target.value,true);});
 document.getElementById('nxOnlyRem').addEventListener('change',()=>{if(nxRaw!=='')buildNX(nxRaw,false);});
+document.getElementById('nxOnlyCur').addEventListener('change',()=>{if(nxRaw!=='')buildNX(nxRaw,false);});
 
 function createExtract(){const raw=sel.value;if(raw===''){toast('اختر المقاول أولاً');return;}
   const isNew=(raw==='__new__');let ci=isNew?-1:+raw;let name=isNew?document.getElementById('nxNewName').value.trim():CONTRACTORS[ci].name;
@@ -546,20 +558,35 @@ window.addEventListener('beforeunload',ev=>{if(nxEdit){ev.preventDefault();ev.re
 /* ---------- export / print ---------- */
 function tableToRows(table){const out=[];table.querySelectorAll('tr').forEach(tr=>{const cells=[];tr.querySelectorAll('th,td').forEach(td=>{const inp=td.querySelector('input');let v=inp?(inp.value||inp.placeholder||''):td.textContent.trim();const span=+(td.getAttribute('colspan')||1);cells.push(v);for(let k=1;k<span;k++)cells.push('');});out.push(cells);});return out;}
 function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function exportExcel(table,filename,title){const rows=tableToRows(table);const ncol=Math.max(...rows.map(r=>r.length));
-  let h='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1">';
+function exportExcel(table,filename,title){const trs=[...table.querySelectorAll('tr')];const rows=tableToRows(table);const ncol=Math.max(...rows.map(r=>r.length));
+  let h='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body dir="rtl"><table border="1">';
   h+=`<tr><td colspan="${ncol}" style="font-weight:bold;font-size:15px">${esc(title)}</td></tr>`;
-  rows.forEach(r=>{h+='<tr>'+r.map(c=>{const n=c.replace(/,/g,'');const isNum=n!==''&&!isNaN(n)&&!/[٪%]/.test(c);return `<td style="text-align:right">${isNum?n:esc(c)}</td>`;}).join('')+'</tr>';});
+  rows.forEach((r,ri)=>{const tr=trs[ri];const isHead=tr&&tr.querySelector('th');const hc=tr&&/\bh[012]\b/.test(tr.className);const sub=tr&&/\bsub\b/.test(tr.className);
+    const cellEls=[];if(tr)tr.querySelectorAll('th,td').forEach(td=>{cellEls.push(td);for(let k=1;k<+(td.getAttribute('colspan')||1);k++)cellEls.push(null);});
+    const rowStyle=isHead?'background:#1B4965;color:#ffffff;font-weight:bold;':hc?'background:#DCE6EE;font-weight:bold;':sub?'background:#FBF3E2;font-weight:bold;':'';
+    h+='<tr>'+r.map((c,ci)=>{const el=cellEls[ci];const hl=el&&el.classList&&el.classList.contains('chg');const n=c.replace(/,/g,'');const isNum=n!==''&&!isNaN(n)&&!/[٪%]/.test(c);
+      const st='text-align:right;'+rowStyle+(hl?'background:#FFE699;color:#7F4F00;font-weight:bold;':'');return `<td style="${st}">${isNum?n:esc(c)}</td>`;}).join('')+'</tr>';});
   h+='</table></body></html>';const blob=new Blob(['\ufeff'+h],{type:'application/vnd.ms-excel;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();}
 function printTable(table,title){const clone=table.cloneNode(true);clone.querySelectorAll('input').forEach(i=>{const s=document.createElement('span');s.textContent=i.value||i.placeholder||'';i.replaceWith(s);});
   const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return;}
   w.document.write(`<html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;padding:18px;color:#132330}h2{font-size:16px;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:10.5px}th,td{border:1px solid #999;padding:4px 6px;text-align:right;vertical-align:top}th{background:#1B4965;color:#fff}tr:nth-child(even) td{background:#f4f6f4}tr.sub td,tr.grand td{background:#eee;font-weight:bold}</style></head><body><h2>${esc(title)}</h2>${clone.outerHTML}</body></html>`);
   w.document.close();w.focus();setTimeout(()=>w.print(),350);}
+function nxExportRows(){const raw=nxRaw;const isNew=(raw==='__new__');const prev=isNew?new Map():prevCumMap(+raw);const execAll=execQtyMap();
+  const info=new Map();BOQ_ROWS.forEach((r,ri)=>{if(!r.it)return;const price=r.p||0;const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1];const st=nxState[raw+'_'+ri];const ent=st&&(st.q!==''||st.p!=='');
+    const tq=ent&&st.q!==''?parseFloat(st.q):null,tp=ent&&st.p!==''?parseFloat(st.p)/100:null;const eQ=tq!=null?tq:pQ,eP=tp!=null?tp:(pP>0?pP:(ent?1:0));
+    const hasAny=ent||Math.abs(pQ)>1e-6||Math.abs(pP)>1e-6;if(hasAny)info.set(ri,{pQ,pP,eQ,eP,tot:eQ*(eP||0)*price,rem:(r.q!=null?r.q:0)-(execAll.get(ri)||0)-(eQ-pQ)});});
+  const H=headsFor([...info.keys()]);let out='';
+  BOQ_ROWS.forEach((r,ri)=>{const cls=rowClass(r);if(cls!=='it'){if(!H.has(ri))return;out+=`<tr class="${cls}"><td class="n">${r.a||''}</td><td colspan="10">${r.d}</td></tr>`;return;}
+    const x=info.get(ri);if(!x)return;const cq=x.eQ-x.pQ,cp=x.eP-x.pP;
+    out+=`<tr class="it"><td>${r.a||''}</td><td>${r.d}</td><td>${r.p!=null?fmt(r.p):''}</td><td>${fmt2(x.rem)}</td><td>${fmt2(x.pQ)}</td><td class="${Math.abs(cq)>1e-9?'chg':''}">${fmt2(cq)}</td><td>${fmt2(x.eQ)}</td>
+      <td>${(x.pP*100).toFixed(0)}٪</td><td class="${Math.abs(cp)>1e-9?'chg':''}">${(cp*100).toFixed(1)}٪</td><td>${(x.eP*100).toFixed(0)}٪</td><td>${fmt(x.tot)}</td></tr>`;});
+  return out;}
+function exportTableFromRows(srcTable,bodyHtml,filename,title){const t=document.createElement('table');t.innerHTML=srcTable.querySelector('thead').outerHTML+'<tbody>'+bodyHtml+'</tbody>';exportExcel(t,filename,title);}
 function pvMeta(){const c=CONTRACTORS[+pvC.value];const sn=MATRIX[+pvC.value].s[+pvS.value];return {t:`مستخلص ${sn.l} — ${c.name} — ${fmtDate(sn.d)}`,f:`مستخلص_${(c.name)}_${sn.l}`.replace(/\s+/g,'_')};}
 function nxMeta(){const isNew=(nxRaw==='__new__');const name=isNew?(document.getElementById('nxNewName').value.trim()||'مقاول جديد'):CONTRACTORS[+nxRaw].name;const no=document.getElementById('nxNo').value||'';return {t:`مستخلص جديد رقم ${no} — ${name}`,f:`مستخلص_جديد_${name}_${no}`.replace(/\s+/g,'_')};}
-document.getElementById('pvXls').addEventListener('click',()=>{const tb=pvArea.querySelector('table');if(!tb)return;const m=pvMeta();exportExcel(tb,m.f+'.xls',m.t);});
+document.getElementById('pvXls').addEventListener('click',()=>{const tb=pvArea.querySelector('table');if(!tb)return;const m=pvMeta();exportTableFromRows(tb,pvRows(+pvC.value,+pvS.value,'any').out,m.f+'.xls',m.t);});
 document.getElementById('pvPrint').addEventListener('click',()=>{const tb=pvArea.querySelector('table');if(!tb)return;const m=pvMeta();printTable(tb,m.t);});
-document.getElementById('nxXls').addEventListener('click',()=>{const tb=nxArea.querySelector('table');if(!tb)return;const m=nxMeta();exportExcel(tb,m.f+'.xls',m.t);});
+document.getElementById('nxXls').addEventListener('click',()=>{const tb=nxArea.querySelector('table');if(!tb)return;const m=nxMeta();exportTableFromRows(tb,nxExportRows(),m.f+'.xls',m.t);});
 document.getElementById('nxPrint').addEventListener('click',()=>{const tb=nxArea.querySelector('table');if(!tb)return;const m=nxMeta();printTable(tb,m.t);});
 
 /* ---------- analytics ---------- */

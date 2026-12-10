@@ -471,11 +471,11 @@ function buildNX(raw,resetNo){nxRaw=raw;const nameWrap=document.getElementById('
       <td class="tot n" data-itemtot>0</td></tr>`;});
   nxArea.innerHTML=head+out+'</tbody></table></div>';
   nxArea.querySelectorAll('tr.it').forEach(tr=>{const ri=+tr.dataset.ri,r=BOQ_ROWS[ri];const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1],totQ=r.q!=null?r.q:0,price=r.p||0;
-    const inQ=tr.querySelector('[data-totq]'),inP=tr.querySelector('[data-totp]'),curQ=tr.querySelector('[data-curq]'),curP=tr.querySelector('[data-curp]'),rem=tr.querySelector('[data-rem]'),itot=tr.querySelector('[data-itemtot]');
+    const inQ=tr.querySelector('[data-totq]'),inP=tr.querySelector('[data-totp]'),curQ=tr.querySelector('[data-curq]'),curP=tr.querySelector('[data-curp]'),rem=tr.querySelector('[data-rem]'),itot=tr.querySelector('[data-itemtot]');const rem0=totQ-(execAll.get(ri)||0);
     function rc(){nxState[raw+'_'+ri]={q:inQ.value,p:inP.value};
       const tq=inQ.value===''?null:parseFloat(inQ.value),tp=inP.value===''?null:parseFloat(inP.value)/100;
       const eQ=tq!=null?tq:pQ,eP=tp!=null?tp:(pP>0?pP:1);
-      curQ.textContent=fmt2(eQ-pQ);curP.textContent=((eP-pP)*100).toFixed(1)+'٪';itot.textContent=fmt(eQ*eP*price);updNX();}
+      curQ.textContent=fmt2(eQ-pQ);const rNow=rem0-(eQ-pQ);rem.textContent=fmt2(rNow);rem.style.color=rNow<-1e-6?'#C0453B':'';curP.textContent=((eP-pP)*100).toFixed(1)+'٪';itot.textContent=fmt(eQ*eP*price);updNX();}
     inQ.addEventListener('input',rc);inP.addEventListener('input',rc);
     const s0=nxState[raw+'_'+ri];if(s0&&(s0.q!==''||s0.p!==''))rc();});
   updNX();}

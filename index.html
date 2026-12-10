@@ -76,6 +76,7 @@
   table.ex{width:100%;border-collapse:collapse;font-size:13.5px}
   table.ex th{background:var(--card2);color:var(--muted);font-weight:600;font-size:12px;text-align:start;padding:9px 16px;border-top:1px solid var(--line)}
   table.ex td{padding:9px 16px;border-top:1px solid var(--line-2)}table.ex td.n{font-family:'IBM Plex Mono';text-align:start}
+  .exbtn{font:inherit;font-size:12px;padding:3px 10px;margin-inline-start:4px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer}.exbtn:hover{background:var(--card2)}.exbtn.del{color:#C0453B;border-color:#E8B4AF}.ubadge{font-size:10px;padding:1px 7px;border-radius:20px;background:#E6F2EA;color:#2E7D5B;margin-inline-start:6px;font-weight:600}.nxedit{background:#FBEAD2;color:#9A6206;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600}
   .taxpill{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600}.tax5{background:#E7F0F5;color:#1B4965}.tax14{background:#FBEAD2;color:#9A6206}
   .skyline{display:flex;align-items:flex-end;gap:8px;height:236px;padding:30px 4px 0;border-bottom:2px solid var(--ink);overflow-x:auto;overflow-y:hidden}
   .col{flex:1 1 0;min-width:34px;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%}
@@ -240,6 +241,7 @@
     <div class="ctrls">
       <label class="chk"><input type="checkbox" id="nxOnlyRem"> عرض البنود ذات الكميات الباقية فقط</label>
       <div class="sp"></div>
+      <span class="nxedit" id="nxEditNote" style="display:none"></span><button class="btn" id="nxCancelEdit" style="display:none">✕ إلغاء التعديل</button>
       <button class="btn primary" id="nxCreate" disabled>✓ إنشاء المستخلص</button>
       <button class="btn xls" id="nxXls" disabled>⬇ تصدير Excel</button>
       <button class="btn" id="nxPrint" disabled>🖨 طباعة</button>
@@ -293,7 +295,7 @@
 <footer><div class="wrap"><div class="notes"><b>ملاحظات</b>
   <ul>
     <li>«المستخلصات السابقة» تُعرض على مستوى البند؛ «جاما» لها لقطتان تفصيليتان (٢٠٢٣ و٢٠٢٥).</li>
-    <li>شاشة «مستخلص جديد» تحسب داخل المتصفح؛ عند «إنشاء المستخلص» يُضاف فوراً لكل التقارير في هذه الجلسة (لا يُحفظ في ملف الإكسل ولا يبقى بعد إغلاق الصفحة).</li>
+    <li>شاشة «مستخلص جديد» تحسب داخل المتصفح؛ عند «إنشاء المستخلص» يُضاف فوراً لكل التقارير في هذه الجلسة (يُحفظ في هذا المتصفح على هذا الجهاز فقط، ولا يُكتب في ملف الإكسل). المستخلص المُضاف يمكن تعديله أو حذفه من كارت المقاول.</li>
   </ul>
 </div></div></footer>
 <div class="toast" id="toast"></div>
@@ -391,11 +393,12 @@ function renderSkyline(){const sky=document.getElementById('skyline');sky.innerH
     const h=Math.max(3,Math.min(1,p)*100);const el=document.createElement('div');el.className='col';el.innerHTML=`<div class="colbar" style="height:0;background:${col}"><span class="pc">${(p*100).toFixed(0)}٪</span></div><div class="cl">${s.n}</div>`;
     sky.appendChild(el);requestAnimationFrame(()=>setTimeout(()=>el.querySelector('.colbar').style.height=h+'%',80));});}
 function renderCards(){const cbar=document.getElementById('cbar');cbar.innerHTML='';const maxC=Math.max(1,...CONTRACTORS.map(ctot));
-  CONTRACTORS.forEach((c,i)=>{const tot=ctot(c);const rows=c.ex.map(e=>`<tr><td class="n">${e.no}</td><td class="n">${fmtDate(e.d)}</td><td class="n">${fmt(e.v)}</td><td><span class="taxpill ${e.t===.05?'tax5':'tax14'}">${Math.round(e.t*100)}٪</span></td><td class="n">${fmt(e.v*(1+e.t))}</td></tr>`).join('');
+  CONTRACTORS.forEach((c,i)=>{const tot=ctot(c);const rows=c.ex.map((e,ei)=>`<tr><td class="n">${e.no}${e.u?'<span class="ubadge">مُضاف</span>':''}</td><td class="n">${fmtDate(e.d)}</td><td class="n">${fmt(e.v)}</td><td><span class="taxpill ${e.t===.05?'tax5':'tax14'}">${Math.round(e.t*100)}٪</span></td><td class="n">${fmt(e.v*(1+e.t))}</td><td>${e.u&&ei===c.ex.length-1?`<button class="exbtn" data-act="edit" data-ci="${i}">✎ تعديل</button><button class="exbtn del" data-act="del" data-ci="${i}">🗑 حذف</button>`:''}</td></tr>`).join('');
     const card=document.createElement('div');card.className='ccard';
     card.innerHTML=`<div class="chead"><span class="dot" style="background:${c.color}"></span><div><div class="cname">${c.name}</div><div class="cmeta">${en2ar(c.ex.length)} مستخلص — شامل الضريبة ${fmt(c.ex.reduce((s,e)=>s+e.v*(1+e.t),0))} ج.م</div></div>
       <div class="cval"><div class="v num">${fmt(tot)}</div><div class="p num">${(pct(tot,GRAND)*100).toFixed(1)}٪ من المنصرف</div></div><span class="caret">▾</span><div class="ctrack"><i style="width:${tot/maxC*100}%;background:${c.color}"></i></div></div>
-      <div class="cbody"><table class="ex"><thead><tr><th>رقم المستخلص</th><th>التاريخ</th><th>القيمة (ج.م)</th><th>الضريبة</th><th>شامل الضريبة</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <div class="cbody"><table class="ex"><thead><tr><th>رقم المستخلص</th><th>التاريخ</th><th>القيمة (ج.م)</th><th>الضريبة</th><th>شامل الضريبة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    card.querySelectorAll('[data-act]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const ci=+b.dataset.ci;if(b.dataset.act==='del')delExtract(ci);else editExtract(ci);});
     card.querySelector('.chead').onclick=()=>card.classList.toggle('open');if(i===0)card.classList.add('open');cbar.appendChild(card);});}
 function renderSections(){const boqBody=document.getElementById('boqBody');let tc=0,te=0;boqBody.innerHTML='';
   SECTIONS.forEach(s=>{tc+=s.c;te+=s.e;const p=pct(s.e,s.c),over=s.e>s.c&&s.c>0;const col=over?'#C0453B':p>=.95?'#2E7D5B':p<.5?'#E9A319':'#2C6E8F';const rem=s.c-s.e;
@@ -485,7 +488,7 @@ function updNX(){let count=0,val=0;const raw=nxRaw;const isNew=(raw==='__new__')
     if((inQ&&inQ.value!=='')||(inP&&inP.value!=='')){count++;const tq=inQ.value===''?null:parseFloat(inQ.value),tp=inP.value===''?null:parseFloat(inP.value)/100;
       const eQ=tq!=null?tq:pQ,eP=tp!=null?tp:(pP>0?pP:1);val+=eQ*eP*price-pQ*(pP>0?pP:1)*price;}});
   document.getElementById('nxCount').textContent=en2ar(count);document.getElementById('nxValue').textContent=fmt(val);}
-sel.addEventListener('change',e=>buildNX(e.target.value,true));
+sel.addEventListener('change',e=>{if(nxEdit&&e.target.value!==String(nxEdit.ci)){cancelEdit(true);sel.value=e.target.value;}buildNX(e.target.value,true);});
 document.getElementById('nxOnlyRem').addEventListener('change',()=>{if(nxRaw!=='')buildNX(nxRaw,false);});
 
 function createExtract(){const raw=sel.value;if(raw===''){toast('اختر المقاول أولاً');return;}
@@ -501,14 +504,44 @@ function createExtract(){const raw=sel.value;if(raw===''){toast('اختر الم
   const map=new Map();if(!isNew){const mt=MATRIX[ci];if(mt&&mt.s.length)mt.s[mt.s.length-1].it.forEach(([ri,q,p,t])=>map.set(ri,[q,p,t]));}
   entered.forEach(([ri,q,p,t])=>map.set(ri,[q,p,t]));
   const snapItems=[...map.entries()].map(([ri,a])=>[ri,a[0],a[1],a[2]]);const snapTot=snapItems.reduce((s,x)=>s+x[3],0);
-  const exEntry={no,d:date,v:value,t:tax};
-  if(isNew){const key='c'+Date.now();const color=PALETTE[CONTRACTORS.length%PALETTE.length];CONTRACTORS.push({key,name,color,next:incNo(no),ex:[exEntry]});MATRIX.push({k:key,s:[{l:no,d:date,tot:snapTot,it:snapItems}]});}
-  else{const c=CONTRACTORS[ci];c.ex.push(exEntry);c.next=incNo(no);MATRIX[ci].s.push({l:no,d:date,tot:snapTot,it:snapItems});}
+  const uid=Date.now();const exEntry={no,d:date,v:value,t:tax,u:1,uid};
+  if(isNew){const key='c'+Date.now();const color=PALETTE[CONTRACTORS.length%PALETTE.length];CONTRACTORS.push({key,name,color,next:incNo(no),ex:[exEntry],u:1});MATRIX.push({k:key,s:[{l:no,d:date,tot:snapTot,it:snapItems,uid}]});}
+  else{const c=CONTRACTORS[ci];c.ex.push(exEntry);c.next=incNo(no);MATRIX[ci].s.push({l:no,d:date,tot:snapTot,it:snapItems,uid});}
+  const wasEdit=!!nxEdit;nxEdit=null;setEditUI();saveUser();
   Object.keys(nxState).forEach(k=>{if(k.indexOf(raw+'_')===0)delete nxState[k];});
   recompute();renderAll();
   sel.value='';document.getElementById('nxNewNameWrap').style.display='none';document.getElementById('nxNewName').value='';buildNX('',false);
-  toast('✓ تم إنشاء مستخلص «'+no+'» للمقاول «'+name+'» وإضافته لكل التقارير');}
+  refreshAn();toast(wasEdit?'✓ تم حفظ تعديل مستخلص «'+no+'» للمقاول «'+name+'»':'✓ تم إنشاء مستخلص «'+no+'» للمقاول «'+name+'» وحفظه وإضافته لكل التقارير');}
 document.getElementById('nxCreate').addEventListener('click',createExtract);
+
+/* ---------- saved (user-created) extracts: edit / delete ---------- */
+const LS_KEY='sawary_user_extracts_v1';let nxEdit=null;
+function saveUser(){const recs=[];CONTRACTORS.forEach((c,ci)=>c.ex.forEach(e=>{if(!e.u)return;const snap=(MATRIX[ci].s||[]).find(x=>x.uid===e.uid);if(snap)recs.push({ck:c.key,cname:c.name,color:c.color,nc:c.u?1:0,ex:e,snap});}));
+  recs.sort((a,b)=>a.ex.uid-b.ex.uid);try{localStorage.setItem(LS_KEY,JSON.stringify(recs));}catch(e){toast('تعذّر الحفظ في المتصفح');}}
+function loadUser(){let recs=[];try{recs=JSON.parse(localStorage.getItem(LS_KEY)||'[]')||[];}catch(e){recs=[];}
+  recs.forEach(rec=>{if(!rec||!rec.ex||!rec.snap)return;let ci=CONTRACTORS.findIndex(c=>c.key===rec.ck);
+    if(ci<0){if(!rec.nc)return;CONTRACTORS.push({key:rec.ck,name:rec.cname,color:rec.color,next:'١',ex:[],u:1});MATRIX.push({k:rec.ck,s:[]});ci=CONTRACTORS.length-1;}
+    const c=CONTRACTORS[ci];c.ex.push(rec.ex);MATRIX[ci].s.push(rec.snap);c.next=incNo(rec.ex.no);});}
+function refreshAn(){try{renderProgression();renderCmpChips();renderCompare();}catch(e){}}
+function takeLast(ci){const c=CONTRACTORS[ci];const e=c.ex[c.ex.length-1];if(!e||!e.u)return null;c.ex.pop();const si=MATRIX[ci].s.findIndex(x=>x.uid===e.uid);const snap=si>=0?MATRIX[ci].s.splice(si,1)[0]:null;c.next=e.no;return {e,snap,si};}
+function delExtract(ci){if(nxEdit){toast('أنهِ التعديل الجاري أو ألغِه أولاً');return;}const c=CONTRACTORS[ci];const e=c.ex[c.ex.length-1];if(!e||!e.u)return;
+  if(!confirm('حذف مستخلص «'+e.no+'» للمقاول «'+c.name+'»؟\nلا يمكن التراجع عن الحذف.'))return;
+  takeLast(ci);if(c.u&&!c.ex.length){CONTRACTORS.splice(ci,1);MATRIX.splice(ci,1);}
+  Object.keys(nxState).forEach(k=>delete nxState[k]);saveUser();sel.value='';buildNX('',false);recompute();renderAll();refreshAn();toast('🗑 تم حذف مستخلص «'+e.no+'» للمقاول «'+c.name+'»');}
+function setEditUI(){const n=document.getElementById('nxEditNote'),b=document.getElementById('nxCancelEdit'),cr=document.getElementById('nxCreate');
+  if(nxEdit){n.style.display='';n.textContent='✎ تعديل مستخلص «'+nxEdit.e.no+'» — '+CONTRACTORS[nxEdit.ci].name;b.style.display='';cr.textContent='✓ حفظ التعديل';}
+  else{n.style.display='none';b.style.display='none';cr.textContent='✓ إنشاء المستخلص';}}
+function editExtract(ci){if(nxEdit)cancelEdit(true);const t=takeLast(ci);if(!t)return;nxEdit={ci,e:t.e,snap:t.snap,si:t.si};
+  const raw=String(ci);Object.keys(nxState).forEach(k=>delete nxState[k]);const prev=prevCumMap(ci);
+  (t.snap?t.snap.it:[]).forEach(([ri,q,p])=>{const pv=prev.get(ri)||[0,0];if(Math.abs(q-pv[0])>1e-9||Math.abs(p-pv[1])>1e-9)nxState[raw+'_'+ri]={q:String(+q.toFixed(4)),p:String(+(p*100).toFixed(4))};});
+  recompute();renderAll();
+  document.querySelector('.tab[data-v="contractors"]').click();document.querySelector('.subtab[data-s="nx"]').click();
+  sel.value=raw;buildNX(raw,false);document.getElementById('nxNo').value=t.e.no;document.getElementById('nxDate').value=t.e.d;document.getElementById('nxTax').value=String(Math.round(t.e.t*100));
+  setEditUI();toast('عدّل الكميات أو البيانات ثم اضغط «حفظ التعديل»');}
+function cancelEdit(silent){if(!nxEdit)return;const {ci,e,snap,si}=nxEdit;const c=CONTRACTORS[ci];c.ex.push(e);if(snap)MATRIX[ci].s.splice(si<0?MATRIX[ci].s.length:si,0,snap);c.next=incNo(e.no);
+  nxEdit=null;Object.keys(nxState).forEach(k=>delete nxState[k]);setEditUI();recompute();renderAll();refreshAn();if(!silent){sel.value='';buildNX('',false);toast('تم إلغاء التعديل');}}
+document.getElementById('nxCancelEdit').addEventListener('click',()=>cancelEdit(false));
+window.addEventListener('beforeunload',ev=>{if(nxEdit){ev.preventDefault();ev.returnValue='';}});
 
 /* ---------- export / print ---------- */
 function tableToRows(table){const out=[];table.querySelectorAll('tr').forEach(tr=>{const cells=[];tr.querySelectorAll('th,td').forEach(td=>{const inp=td.querySelector('input');let v=inp?(inp.value||inp.placeholder||''):td.textContent.trim();const span=+(td.getAttribute('colspan')||1);cells.push(v);for(let k=1;k<span;k++)cells.push('');});out.push(cells);});return out;}
@@ -574,7 +607,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelect
 document.querySelectorAll('.subtab').forEach(t=>t.onclick=()=>{const parent=t.dataset.p;document.querySelectorAll(`.subtab[data-p="${parent}"]`).forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll(`#${parent} .subview`).forEach(x=>x.classList.remove('active'));const map={c:'sub-c',prev:'sub-prev',nx:'sub-nx',secs:'sub-secs',full:'sub-full',prog:'sub-prog',cmp:'sub-cmp'};document.getElementById(map[t.dataset.s]).classList.add('active');});
 
 /* ---------- init ---------- */
-renderAll();renderRing(true);renderSkyline();renderSections();renderFullBOQ('');initAnOptions();anSection.value='all';renderProgression();renderCmpChips();renderCompare();
+loadUser();renderAll();renderRing(true);renderSkyline();renderSections();renderFullBOQ('');initAnOptions();anSection.value='all';renderProgression();renderCmpChips();renderCompare();
 document.getElementById('boqSearch').addEventListener('input',e=>renderFullBOQ(e.target.value));
 </script>
 </body>

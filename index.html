@@ -317,6 +317,7 @@
 <section class="view" id="ledger"><div class="wrap">
   <div class="subtabs">
     <button class="subtab active" data-s="wip" data-p="ledger">أعمال تحت التنفيذ</button>
+    <button class="subtab" data-s="tax" data-p="ledger">أعمال معتمدة ضريبياً</button>
   </div>
   <div class="subview active" id="sub-wip">
     <div class="sec-title"><h2>أعمال تحت التنفيذ</h2><span class="hint">سجل إجمالي تكاليف المشروع — أضف قيداً جديداً أو عدّل/احذف قيداً موجوداً</span></div>
@@ -340,6 +341,10 @@
       <div style="display:flex;align-items:center;gap:6px;margin-inline-start:10px;font-size:12.5px;color:var(--muted)">من <div class="dparts" id="wpFrom"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD"></div> إلى <div class="dparts" id="wpTo"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD"></div></div>
       <div class="sp"></div><button class="btn xls" id="wpXls">⬇ تصدير Excel</button></div>
     <div id="wpArea"></div>
+  </div>
+  <div class="subview" id="sub-tax">
+    <div class="sec-title"><h2>أعمال معتمدة ضريبياً</h2></div>
+    <div class="nx-empty" style="font-size:22px;font-weight:700;padding:60px 20px">قريباً</div>
   </div>
 </div></section>
 
@@ -815,7 +820,7 @@ document.getElementById('wpXls').addEventListener('click',()=>{const rows=wipFil
 
 /* ---------- tabs ---------- */
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById(t.dataset.v).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});});
-document.querySelectorAll('.subtab').forEach(t=>t.onclick=()=>{const parent=t.dataset.p;document.querySelectorAll(`.subtab[data-p="${parent}"]`).forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll(`#${parent} .subview`).forEach(x=>x.classList.remove('active'));const map={c:'sub-c',prev:'sub-prev',nx:'sub-nx',secs:'sub-secs',full:'sub-full',prog:'sub-prog',data:'sub-data',wip:'sub-wip',cmp:'sub-cmp'};document.getElementById(map[t.dataset.s]).classList.add('active');});
+document.querySelectorAll('.subtab').forEach(t=>t.onclick=()=>{const parent=t.dataset.p;document.querySelectorAll(`.subtab[data-p="${parent}"]`).forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll(`#${parent} .subview`).forEach(x=>x.classList.remove('active'));const map={c:'sub-c',prev:'sub-prev',nx:'sub-nx',secs:'sub-secs',full:'sub-full',prog:'sub-prog',data:'sub-data',wip:'sub-wip',tax:'sub-tax',cmp:'sub-cmp'};document.getElementById(map[t.dataset.s]).classList.add('active');});
 
 /* ---------- init ---------- */
 loadBoq();loadUser();setBqLockUI();renderAll();try{renderWip();}catch(e){console.error(e);}renderRing(true);renderSkyline();renderSections();renderFullBOQ('');initAnOptions();anSection.value='all';renderProgression();renderCmpChips();renderCompare();

@@ -186,6 +186,7 @@
   <button class="tab" data-v="contractors">المقاولون والمستخلصات<span class="n" id="tabCn">٦</span></button>
   <button class="tab" data-v="boq">أبواب المقايسة<span class="n">١٥</span></button>
   <button class="tab" data-v="analytics">تحليلات</button>
+  <button class="tab" data-v="ledger">دفاتر سيفكو</button>
 </div></nav>
 
 <section class="view active" id="overview"><div class="wrap">
@@ -310,6 +311,32 @@
         <div class="s"><div class="l">إجمالي القيمة (ج.م)</div><div class="v" id="dtSum">0</div></div></div>
       <div class="sp"></div><button class="btn" id="dtReset">↺ مسح الفلاتر</button><button class="btn xls" id="dtXls">⬇ تصدير Excel</button></div>
     <div id="dtArea"></div>
+  </div>
+</div></section>
+<section class="view" id="ledger"><div class="wrap">
+  <div class="subtabs">
+    <button class="subtab active" data-s="wip" data-p="ledger">أعمال تحت التنفيذ</button>
+  </div>
+  <div class="subview active" id="sub-wip">
+    <div class="sec-title"><h2>أعمال تحت التنفيذ</h2><span class="hint">سجل إجمالي تكاليف المشروع — أضف قيداً جديداً أو عدّل/احذف قيداً موجوداً</span></div>
+    <div class="panel" style="margin-bottom:16px">
+      <div class="nx-top" style="flex-wrap:wrap;gap:12px;margin:0">
+        <div class="fld"><label>التاريخ (سنة / شهر / يوم)</label><div class="dparts" id="wpDate"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD"></div></div>
+        <div class="fld" style="flex:1;min-width:200px"><label>الأعمال</label><input class="inp" id="wpW" list="wpWList" placeholder="مثال: تراخيص، استشاري…"><datalist id="wpWList"></datalist></div>
+        <div class="fld"><label>القيمة (ج.م)</label><input class="inp" id="wpV" inputmode="decimal" style="width:130px"></div>
+        <div class="fld"><label>ض.ق.م (ج.م)</label><input class="inp" id="wpVat" inputmode="decimal" style="width:120px"></div>
+        <div class="fld" style="min-width:180px"><label>المورد أو المقاول</label><input class="inp" id="wpS" list="wpSList"><datalist id="wpSList"></datalist></div>
+        <div class="fld" style="flex:1;min-width:200px"><label>بيان (ملاحظات)</label><input class="inp" id="wpN"></div>
+        <div class="fld" style="justify-content:flex-end"><label>&nbsp;</label><div style="display:flex;gap:6px"><button class="btn primary" id="wpSave">✓ حفظ</button><button class="btn" id="wpCancel" style="display:none">✕ إلغاء التعديل</button></div></div>
+      </div>
+    </div>
+    <div class="ctrls"><div class="nx-summary" style="margin:0">
+        <div class="s"><div class="l">عدد القيود</div><div class="v" id="wpCount">0</div></div>
+        <div class="s"><div class="l">إجمالي القيمة (ج.م)</div><div class="v" id="wpSum">0</div></div>
+        <div class="s"><div class="l">إجمالي ض.ق.م</div><div class="v" id="wpSumVat">0</div></div></div>
+      <div class="search" style="margin-inline-start:12px">🔎<input id="wpQ" placeholder="بحث في الأعمال / المورد / البيان…"></div>
+      <div class="sp"></div><button class="btn xls" id="wpXls">⬇ تصدير Excel</button></div>
+    <div id="wpArea"></div>
   </div>
 </div></section>
 
@@ -703,7 +730,7 @@ function initDataOptions(){const sec=document.getElementById('dtSec'),cs=documen
 function dpVal(id){const w=document.getElementById(id);const g=k=>w.querySelector(`[data-dp=${k}]`).value.trim();const y=g('y'),m=g('m'),d=g('d');
   if(y.length!==4)return '';const mm=m?String(Math.min(12,Math.max(1,+m))).padStart(2,'0'):(id==='dtTo'?'12':'01');const dd=d?String(Math.min(31,Math.max(1,+d))).padStart(2,'0'):(id==='dtTo'?'31':'01');return `${y}-${mm}-${dd}`;}
 document.querySelectorAll('.dparts').forEach(w=>{const ins=[...w.querySelectorAll('input')];ins.forEach((inp,k)=>{
-  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,+inp.maxLength);if(inp.value.length>=+inp.maxLength&&ins[k+1])ins[k+1].focus();renderData();});
+  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,+inp.maxLength);if(inp.value.length>=+inp.maxLength&&ins[k+1])ins[k+1].focus();if(w.id.indexOf('dt')===0)renderData();});
   inp.addEventListener('keydown',e=>{if(e.key==='Backspace'&&inp.value===''&&ins[k-1]){ins[k-1].focus();}});});});
 function dataFiltered(){const q=document.getElementById('dtQ').value.trim(),sv=document.getElementById('dtSec').value,cv=document.getElementById('dtC').value,
   f=dpVal('dtFrom'),t=dpVal('dtTo');const S=sv!==''?new Set(SECTION_ITEMS[+sv].items):null;
@@ -737,12 +764,51 @@ document.getElementById('dtXls').addEventListener('click',()=>{const groups=data
   const t=document.createElement('table');t.innerHTML='<thead><tr><th>رقم المستخلص / البند</th><th>المقاول / الباب / البند</th><th>التاريخ / الكمية الحالية</th><th>القيمة</th><th>ض.ق.م</th><th>الإجمالي شامل ض.ق.م</th></tr></thead><tbody>'+b+'</tbody>';
   exportExcel(t,'بيانات_المستخلصات.xls','بيانات المستخلصات — مشروع صواري');});
 
+/* ---------- دفاتر سيفكو: أعمال تحت التنفيذ ---------- */
+const WIP_SEED=[{"id":"s1","d":"2022-12-31","w":"عمولات بيع","v":1152573.07,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s2","d":"2023-12-31","w":"عمولات بيع","v":2426807.82,"vat":null,"s":"","n":"إجمالي سنة 2023 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s3","d":"2024-12-31","w":"عمولات بيع","v":513900,"vat":null,"s":"","n":"إجمالي سنة 2024 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s4","d":"2025-12-31","w":"عمولات بيع","v":517700.13,"vat":null,"s":"","n":"إجمالي سنة 2025 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s5","d":"2022-12-31","w":"مقايسات","v":2866097,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s6","d":"2024-12-31","w":"مقايسات","v":1006115,"vat":null,"s":"","n":"إجمالي سنة 2024 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s7","d":"2025-12-31","w":"مقايسات","v":498665,"vat":null,"s":"","n":"إجمالي سنة 2025 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s8","d":"2022-12-31","w":"تجهيز موقع","v":1650000,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s9","d":"2023-12-31","w":"تجهيز موقع","v":654845.5,"vat":null,"s":"","n":"إجمالي سنة 2023 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s10","d":"2022-12-31","w":"تراخيص","v":273511.6,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s11","d":"2023-12-31","w":"تراخيص","v":95762.93,"vat":null,"s":"","n":"إجمالي سنة 2023 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s12","d":"2024-12-31","w":"تراخيص","v":257665,"vat":null,"s":"","n":"إجمالي سنة 2024 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s13","d":"2025-12-31","w":"تراخيص","v":412437,"vat":null,"s":"","n":"إجمالي سنة 2025 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s14","d":"2022-12-31","w":"استشاري انشائي - متابعه شهرية","v":17000,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s15","d":"2023-12-31","w":"استشاري انشائي - متابعه شهرية","v":132000,"vat":null,"s":"","n":"إجمالي سنة 2023 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s16","d":"2024-12-31","w":"استشاري انشائي - متابعه شهرية","v":132000,"vat":null,"s":"","n":"إجمالي سنة 2024 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s17","d":"2025-12-31","w":"استشاري انشائي - متابعه شهرية","v":132000,"vat":null,"s":"","n":"إجمالي سنة 2025 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s18","d":"2022-12-31","w":"رش مبيدات","v":154585.71,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s19","d":"2024-12-31","w":"استشاري تصميمات","v":123499.85,"vat":null,"s":"","n":"إجمالي سنة 2024 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s20","d":"2025-12-31","w":"استشاري تصميمات","v":9500.7,"vat":null,"s":"","n":"إجمالي سنة 2025 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s21","d":"2023-12-31","w":"امن وحراسة الموقع","v":67640,"vat":null,"s":"","n":"إجمالي سنة 2023 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s22","d":"2024-12-31","w":"امن وحراسة الموقع","v":57000,"vat":null,"s":"","n":"إجمالي سنة 2024 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s23","d":"2022-12-31","w":"استشاري كهرباء","v":114250,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s24","d":"2022-12-31","w":"استشاري أبحاث تربة","v":84150,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s25","d":"2022-12-31","w":"اختبارات وتجارب","v":26400,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s26","d":"2024-12-31","w":"استشاري المصاعد","v":132000,"vat":null,"s":"","n":"إجمالي سنة 2024 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s27","d":"2025-12-31","w":"استشاري المصاعد","v":207900,"vat":null,"s":"","n":"إجمالي سنة 2025 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s28","d":"2024-12-31","w":"استهلاك مياه","v":111335,"vat":null,"s":"","n":"إجمالي سنة 2024 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s29","d":"2022-12-31","w":"استشاري كهرباء - متابعه شهرية","v":42500,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s30","d":"2023-12-31","w":"استشاري كهرباء - متابعه شهرية","v":130500,"vat":null,"s":"","n":"إجمالي سنة 2023 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s31","d":"2024-12-31","w":"استشاري كهرباء - متابعه شهرية","v":136500,"vat":null,"s":"","n":"إجمالي سنة 2024 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s32","d":"2022-12-31","w":"اكراميات","v":41923,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s33","d":"2023-12-31","w":"اكراميات","v":108900,"vat":null,"s":"","n":"إجمالي سنة 2023 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s34","d":"2022-12-31","w":"استشاري انشائي","v":121620,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s35","d":"2022-12-31","w":"استشاري كهروميكانيك","v":38000,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s36","d":"2022-12-31","w":"استشاري جدول زمني","v":12000,"vat":null,"s":"","n":"إجمالي سنة 2022 — من ملف تحليلات سيفكو 2022-2025"},{"id":"s37","d":"2023-12-31","w":"استشاري جدول زمني","v":60000,"vat":null,"s":"","n":"إجمالي سنة 2023 — من ملف تحليلات سيفكو 2022-2025"}];const WIP_LS='sawary_wip_v1';
+function wipStore(){let o={};try{o=JSON.parse(localStorage.getItem(WIP_LS)||'{}')||{};}catch(e){o={};}o.added=o.added||[];o.edited=o.edited||{};o.deleted=o.deleted||[];return o;}
+function wipSaveStore(o){try{localStorage.setItem(WIP_LS,JSON.stringify(o));}catch(e){toast('تعذّر الحفظ في المتصفح');}}
+function wipEntries(){const o=wipStore();const del=new Set(o.deleted);return WIP_SEED.concat(o.added).filter(x=>!del.has(x.id)).map(x=>o.edited[x.id]?Object.assign({},x,o.edited[x.id]):x);}
+let WP_SORT={k:'d',dir:1},WP_EDIT=null;
+function wpDateSet(v){const w=document.getElementById('wpDate');const [y,m,d]=(v||'').split('-');w.querySelector('[data-dp=y]').value=y||'';w.querySelector('[data-dp=m]').value=m||'';w.querySelector('[data-dp=d]').value=d||'';}
+function wpDateGet(){const w=document.getElementById('wpDate');const g=k=>w.querySelector(`[data-dp=${k}]`).value.trim();const y=g('y'),m=g('m'),d=g('d');if(y.length!==4||!m||!d)return '';
+  const mm=+m,dd=+d;if(mm<1||mm>12||dd<1||dd>31)return '';return `${y}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;}
+function wpNum(id){const t=document.getElementById(id).value.replace(/,/g,'').trim();if(t==='')return null;const n=parseFloat(t);return isNaN(n)?NaN:n;}
+function wpClear(){wpDateSet('');['wpW','wpV','wpVat','wpS','wpN'].forEach(i=>document.getElementById(i).value='');WP_EDIT=null;document.getElementById('wpSave').textContent='✓ حفظ';document.getElementById('wpCancel').style.display='none';}
+function wpSave(){const d=wpDateGet(),w=document.getElementById('wpW').value.trim(),v=wpNum('wpV'),vat=wpNum('wpVat'),sp=document.getElementById('wpS').value.trim(),n=document.getElementById('wpN').value.trim();
+  if(!d){toast('اكتب التاريخ كامل (سنة/شهر/يوم)');return;}if(!w){toast('اكتب الأعمال');return;}if(v==null||isNaN(v)){toast('اكتب القيمة');return;}if(vat!=null&&isNaN(vat)){toast('ض.ق.م غير صحيحة');return;}
+  const o=wipStore();const rec={d,w,v,vat:vat==null?null:vat,s:sp,n};
+  if(WP_EDIT){if(WP_EDIT.indexOf('u')===0){const i=o.added.findIndex(x=>x.id===WP_EDIT);if(i>=0)o.added[i]=Object.assign({id:WP_EDIT},rec);}else o.edited[WP_EDIT]=rec;toast('✓ تم حفظ التعديل');}
+  else{o.added.push(Object.assign({id:'u'+Date.now()},rec));toast('✓ تم حفظ القيد');}
+  wipSaveStore(o);wpClear();renderWip();}
+function wpEdit(id){const x=wipEntries().find(e=>e.id===id);if(!x)return;WP_EDIT=id;wpDateSet(x.d);document.getElementById('wpW').value=x.w||'';document.getElementById('wpV').value=x.v!=null?x.v:'';document.getElementById('wpVat').value=x.vat!=null?x.vat:'';
+  document.getElementById('wpS').value=x.s||'';document.getElementById('wpN').value=x.n||'';document.getElementById('wpSave').textContent='✓ حفظ التعديل';document.getElementById('wpCancel').style.display='';window.scrollTo({top:document.getElementById('sub-wip').offsetTop-80,behavior:'smooth'});}
+function wpDel(id){const x=wipEntries().find(e=>e.id===id);if(!x)return;if(!confirm('حذف قيد «'+x.w+'» بتاريخ '+x.d+'؟'))return;const o=wipStore();
+  if(id.indexOf('u')===0)o.added=o.added.filter(e=>e.id!==id);else{o.deleted.push(id);delete o.edited[id];}wipSaveStore(o);if(WP_EDIT===id)wpClear();renderWip();toast('🗑 تم حذف القيد');}
+function wipFiltered(){const q=document.getElementById('wpQ').value.trim();return wipEntries().filter(x=>!q||(x.w||'').includes(q)||(x.s||'').includes(q)||(x.n||'').includes(q));}
+function renderWip(){const all=wipEntries();document.getElementById('wpWList').innerHTML=[...new Set(all.map(x=>x.w).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
+  document.getElementById('wpSList').innerHTML=[...new Set(all.map(x=>x.s).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
+  const rows=wipFiltered();const K=WP_SORT.k,D=WP_SORT.dir;const kv=x=>K==='t'?(x.v||0)+(x.vat||0):K==='v'||K==='vat'?(x[K]||0):(x[K]||'');
+  rows.sort((a,b)=>{const p=kv(a),q=kv(b);let r=typeof p==='string'?p.localeCompare(q,'ar'):p-q;if(!r)r=(a.d<b.d?-1:a.d>b.d?1:0)||(a.w||'').localeCompare(b.w||'','ar');return r*D;});
+  let sv=0,st=0;rows.forEach(x=>{sv+=x.v||0;st+=x.vat||0;});document.getElementById('wpCount').textContent=en2ar(rows.length);document.getElementById('wpSum').textContent=fmt(sv);document.getElementById('wpSumVat').textContent=fmt(st);
+  const cols=[['d','التاريخ',100],['w','الأعمال',0],['v','القيمة',120],['vat','ض.ق.م',110],['t','الإجمالي',120],['s','المورد / المقاول',160],['n','بيان',0]];
+  const head='<tr>'+cols.map(([k,l,w])=>`<th data-wk="${k}" style="cursor:pointer;user-select:none;${w?'width:'+w+'px':''}" title="اضغط للترتيب">${l} <span style="opacity:${K===k?1:.35}">${K===k?(D>0?'▲':'▼'):'⇅'}</span></th>`).join('')+'<th style="width:150px"></th></tr>';
+  const body=rows.map(x=>`<tr class="it"><td class="n">${fmtDate(x.d)}</td><td>${esc(x.w||'')}</td><td class="n">${fmt2(x.v||0)}</td><td class="n">${x.vat!=null?fmt2(x.vat):'<span style="color:var(--muted)">—</span>'}</td><td class="n" style="font-weight:700">${fmt2((x.v||0)+(x.vat||0))}</td><td>${esc(x.s||'')}</td><td><div class="idesc" style="font-size:12.5px">${esc(x.n||'')}</div></td><td><button class="exbtn" data-we="${x.id}">✎ تعديل</button><button class="exbtn del" data-wd="${x.id}">🗑 حذف</button></td></tr>`).join('')
+    +`<tr class="sub"><td colspan="2">الإجمالي</td><td class="n">${fmt2(sv)}</td><td class="n">${fmt2(st)}</td><td class="n">${fmt2(sv+st)}</td><td colspan="3"></td></tr>`;
+  document.getElementById('wpArea').innerHTML=rows.length?`<div class="fbwrap"><table class="fboq" id="wpTable"><thead>${head}</thead><tbody>${body}</tbody></table></div>`:'<div class="nx-empty">لا توجد قيود.</div>';
+  document.querySelectorAll('#wpTable th[data-wk]').forEach(th=>th.onclick=()=>{const k=th.dataset.wk;WP_SORT=WP_SORT.k===k?{k,dir:-WP_SORT.dir}:{k,dir:['v','vat','t'].includes(k)?-1:1};renderWip();});
+  document.querySelectorAll('#wpTable [data-we]').forEach(b=>b.onclick=()=>wpEdit(b.dataset.we));document.querySelectorAll('#wpTable [data-wd]').forEach(b=>b.onclick=()=>wpDel(b.dataset.wd));}
+document.getElementById('wpSave').addEventListener('click',wpSave);document.getElementById('wpCancel').addEventListener('click',wpClear);document.getElementById('wpQ').addEventListener('input',renderWip);
+document.getElementById('wpXls').addEventListener('click',()=>{const rows=wipFiltered().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);if(!rows.length){toast('لا توجد قيود');return;}
+  const t=document.createElement('table');t.innerHTML='<thead><tr><th>التاريخ</th><th>الأعمال</th><th>القيمة</th><th>ض.ق.م</th><th>الإجمالي</th><th>المورد / المقاول</th><th>بيان</th></tr></thead><tbody>'+rows.map(x=>`<tr><td>${x.d}</td><td>${esc(x.w||'')}</td><td>${fmt2(x.v||0)}</td><td>${x.vat!=null?fmt2(x.vat):''}</td><td>${fmt2((x.v||0)+(x.vat||0))}</td><td>${esc(x.s||'')}</td><td>${esc(x.n||'')}</td></tr>`).join('')+'</tbody>';
+  exportExcel(t,'أعمال_تحت_التنفيذ.xls','دفاتر سيفكو — أعمال تحت التنفيذ');});
+
 /* ---------- tabs ---------- */
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById(t.dataset.v).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});});
-document.querySelectorAll('.subtab').forEach(t=>t.onclick=()=>{const parent=t.dataset.p;document.querySelectorAll(`.subtab[data-p="${parent}"]`).forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll(`#${parent} .subview`).forEach(x=>x.classList.remove('active'));const map={c:'sub-c',prev:'sub-prev',nx:'sub-nx',secs:'sub-secs',full:'sub-full',prog:'sub-prog',data:'sub-data',cmp:'sub-cmp'};document.getElementById(map[t.dataset.s]).classList.add('active');});
+document.querySelectorAll('.subtab').forEach(t=>t.onclick=()=>{const parent=t.dataset.p;document.querySelectorAll(`.subtab[data-p="${parent}"]`).forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll(`#${parent} .subview`).forEach(x=>x.classList.remove('active'));const map={c:'sub-c',prev:'sub-prev',nx:'sub-nx',secs:'sub-secs',full:'sub-full',prog:'sub-prog',data:'sub-data',wip:'sub-wip',cmp:'sub-cmp'};document.getElementById(map[t.dataset.s]).classList.add('active');});
 
 /* ---------- init ---------- */
-loadBoq();loadUser();setBqLockUI();renderAll();renderRing(true);renderSkyline();renderSections();renderFullBOQ('');initAnOptions();anSection.value='all';renderProgression();renderCmpChips();renderCompare();
+loadBoq();loadUser();setBqLockUI();renderAll();try{renderWip();}catch(e){console.error(e);}renderRing(true);renderSkyline();renderSections();renderFullBOQ('');initAnOptions();anSection.value='all';renderProgression();renderCmpChips();renderCompare();
 document.getElementById('boqSearch').addEventListener('input',e=>renderFullBOQ(e.target.value));
 </script>
 </body>

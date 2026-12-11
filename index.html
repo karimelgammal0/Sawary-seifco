@@ -274,6 +274,7 @@
   <div class="subtabs">
     <button class="subtab active" data-s="prog" data-p="analytics">تدرج التنفيذ حسب الباب</button>
     <button class="subtab" data-s="cmp" data-p="analytics">مقارنة مقاولين</button>
+    <button class="subtab" data-s="data" data-p="analytics">بيانات</button>
   </div>
   <div class="subview active" id="sub-prog">
     <div class="sec-title"><h2>تدرج التنفيذ حسب الباب</h2><span class="hint">اختر باباً (أو كل الأبواب) لعرض التسلسل الزمني للتنفيذ والمقاولين المنفِّذين ونِسبهم</span></div>
@@ -292,6 +293,21 @@
     <div class="sec-title"><h2>مقارنة مقاولين</h2><span class="hint">اختر حتى ٥ مقاولين لمقارنة إجمالياتهم وتوزيعهم على الأبواب</span></div>
     <div class="cmpchips" id="cmpChips"></div>
     <div id="cmpArea"><div class="nx-empty">اختر مقاولين (حتى ٥) للمقارنة.</div></div>
+  </div>
+  <div class="subview" id="sub-data">
+    <div class="sec-title"><h2>بيانات</h2><span class="hint">كل ما صُرف في المستخلصات على مستوى البند — ابحث بالأعمال والتاريخ والمقاول</span></div>
+    <div class="nx-top" style="flex-wrap:wrap;gap:12px">
+      <div class="fld" style="flex:1;min-width:220px"><label>الأعمال (بحث في اسم/رقم البند)</label><input class="inp" id="dtQ" placeholder="مثال: رخام، خرسانة، 9.12"></div>
+      <div class="fld" style="min-width:200px"><label>الباب</label><select id="dtSec"></select></div>
+      <div class="fld" style="min-width:180px"><label>المقاول</label><select id="dtC"></select></div>
+      <div class="fld"><label>من تاريخ</label><input class="inp" type="date" id="dtFrom"></div>
+      <div class="fld"><label>إلى تاريخ</label><input class="inp" type="date" id="dtTo"></div>
+    </div>
+    <div class="ctrls"><div class="nx-summary" style="margin:0">
+        <div class="s"><div class="l">عدد السجلات</div><div class="v" id="dtCount">0</div></div>
+        <div class="s"><div class="l">إجمالي القيمة الحالية (ج.م)</div><div class="v" id="dtSum">0</div></div></div>
+      <div class="sp"></div><button class="btn" id="dtReset">↺ مسح الفلاتر</button><button class="btn xls" id="dtXls">⬇ تصدير Excel</button></div>
+    <div id="dtArea"></div>
   </div>
 </div></section>
 
@@ -458,7 +474,7 @@ function boqChanged(){applyBoqQty();recompute();renderAll();renderSections();ren
 document.getElementById('bqReset').addEventListener('click',()=>{if(!confirm('استرجاع كل كميات المقايسة الأصلية وإلغاء كل التعديلات؟'))return;BOQ_ROWS.forEach((r,ri)=>{if(BOQ_Q0[ri]!=null)r.q=BOQ_Q0[ri];});saveBoq();boqChanged();toast('↺ تم استرجاع كميات المقايسة الأصلية');});
 function renderPvOptions(){const cur=pvC.value;pvC.innerHTML='<option value="">— اختر المقاول —</option>'+CONTRACTORS.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('');if(cur!==''&&+cur<CONTRACTORS.length)pvC.value=cur;}
 function renderNxOptions(){const cur=sel.value;sel.innerHTML='<option value="">— اختر المقاول —</option>'+CONTRACTORS.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('')+'<option value="__new__">＋ مقاول جديد…</option>';if(cur==='__new__'||(cur!==''&&+cur<CONTRACTORS.length))sel.value=cur;}
-function renderAll(){recompute();renderSections();renderSkyline();renderKPIs();renderRing();renderCum();renderDonut();renderCards();renderPvOptions();renderNxOptions();renderCmpChips();}
+function renderAll(){recompute();try{initDataOptions();renderData();}catch(e){}renderSections();renderSkyline();renderKPIs();renderRing();renderCum();renderDonut();renderCards();renderPvOptions();renderNxOptions();renderCmpChips();}
 
 /* ---------- previous extracts ---------- */
 const pvC=document.getElementById('pvContractor'),pvS=document.getElementById('pvSnap'),pvArea=document.getElementById('pvArea');
@@ -669,9 +685,38 @@ function renderCompare(){const area=document.getElementById('cmpArea');const sel
 anSection.addEventListener('change',renderProgression);
 
 
+/* ---------- analytics: data explorer ---------- */
+function dataRecords(){const out=[];MATRIX.forEach((mt,ci)=>{const c=CONTRACTORS[ci];if(!c||!mt)return;let prev=new Map();
+  mt.s.forEach(sn=>{const cur=new Map();sn.it.forEach(([ri,q,p,t])=>cur.set(ri,[q,p,t]));
+    cur.forEach(([q,p,t],ri)=>{const pv=prev.get(ri)||[0,0,0];const dq=q-pv[0],dp=p-pv[1],dv=t-pv[2];
+      if(Math.abs(dq)>1e-6||Math.abs(dp)>1e-6||Math.abs(dv)>1e-6)out.push({ci,c:c.name,col:c.color,no:sn.l,d:sn.d,ri,dq,dp,dv,q,p,t});});
+    prev.forEach(([q,p,t],ri)=>{if(!cur.has(ri)&&(Math.abs(q)>1e-6||Math.abs(t)>1e-6))out.push({ci,c:c.name,col:c.color,no:sn.l,d:sn.d,ri,dq:-q,dp:-p,dv:-t,q:0,p:0,t:0});});
+    prev=cur;});});
+  out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.ri-b.ri);return out;}
+let DT_CACHE=null;
+function initDataOptions(){const sec=document.getElementById('dtSec'),cs=document.getElementById('dtC');const sv=sec.value,cv=cs.value;
+  sec.innerHTML='<option value="">كل الأبواب</option>'+SECTION_ITEMS.map((g,i)=>`<option value="${i}">${g.label}</option>`).join('');
+  cs.innerHTML='<option value="">كل المقاولين</option>'+CONTRACTORS.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('');
+  if(sv!==''&&+sv<SECTION_ITEMS.length)sec.value=sv;if(cv!==''&&+cv<CONTRACTORS.length)cs.value=cv;}
+function dataFiltered(){const q=document.getElementById('dtQ').value.trim(),sv=document.getElementById('dtSec').value,cv=document.getElementById('dtC').value,
+  f=document.getElementById('dtFrom').value,t=document.getElementById('dtTo').value;const S=sv!==''?new Set(SECTION_ITEMS[+sv].items):null;
+  return dataRecords().filter(x=>{const r=BOQ_ROWS[x.ri];if(!r)return false;if(cv!==''&&x.ci!==+cv)return false;if(S&&!S.has(x.ri))return false;
+    if(f&&x.d<f)return false;if(t&&x.d>t)return false;if(q&&!(r.d.includes(q)||(r.a||'').includes(q)))return false;return true;});}
+function renderData(){const rows=dataFiltered();const LIM=1500;let sum=0;rows.forEach(x=>sum+=x.dv);
+  document.getElementById('dtCount').textContent=en2ar(rows.length);document.getElementById('dtSum').textContent=fmt(sum);
+  if(!rows.length){document.getElementById('dtArea').innerHTML='<div class="nx-empty">لا توجد بيانات مطابقة للفلاتر.</div>';return;}
+  const body=rows.slice(0,LIM).map(x=>{const r=BOQ_ROWS[x.ri];return `<tr class="it"><td class="n">${fmtDate(x.d)}</td><td><span class="dot" style="background:${x.col};display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px"></span>${x.c}</td><td class="n">${x.no}</td><td>${itemSectionLabel[x.ri]||''}</td><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div></td><td class="n">${r.p!=null?fmt(r.p):''}</td><td class="n">${fmt2(x.dq)}</td><td class="pct">${(x.dp*100).toFixed(0)}٪</td><td class="n" style="font-weight:700">${fmt(x.dv)}</td><td class="n">${fmt2(x.q)}</td><td class="n">${fmt(x.t)}</td></tr>`;}).join('');
+  document.getElementById('dtArea').innerHTML=`<div class="fbwrap"><table class="fboq" id="dtTable"><thead><tr><th style="width:96px">التاريخ</th><th style="width:150px">المقاول</th><th style="width:70px">المستخلص</th><th style="width:130px">الباب</th><th style="width:66px">رقم البند</th><th>البند</th><th style="width:76px">الفئة</th><th style="width:80px">الكمية الحالية</th><th style="width:60px">النسبة الحالية</th><th style="width:100px">القيمة الحالية</th><th style="width:84px">الكمية التراكمية</th><th style="width:104px">القيمة التراكمية</th></tr></thead><tbody>${body}</tbody></table></div>`+(rows.length>LIM?`<div class="nx-empty">يُعرض أول ${en2ar(LIM)} سجل من ${en2ar(rows.length)} — ضيّق الفلاتر أو صدّر Excel لكل السجلات.</div>`:'');}
+['dtQ','dtSec','dtC','dtFrom','dtTo'].forEach(id=>{const el=document.getElementById(id);el.addEventListener(el.tagName==='INPUT'&&el.type!=='date'?'input':'change',renderData);});
+document.getElementById('dtReset').addEventListener('click',()=>{['dtQ','dtSec','dtC','dtFrom','dtTo'].forEach(id=>document.getElementById(id).value='');renderData();});
+document.getElementById('dtXls').addEventListener('click',()=>{const rows=dataFiltered();if(!rows.length){toast('لا توجد بيانات للتصدير');return;}
+  const t=document.createElement('table');t.innerHTML='<thead><tr><th>التاريخ</th><th>المقاول</th><th>المستخلص</th><th>الباب</th><th>رقم البند</th><th>البند</th><th>الفئة</th><th>الكمية الحالية</th><th>النسبة الحالية</th><th>القيمة الحالية</th><th>الكمية التراكمية</th><th>القيمة التراكمية</th></tr></thead><tbody>'+
+    rows.map(x=>{const r=BOQ_ROWS[x.ri];return `<tr><td>${x.d}</td><td>${esc(x.c)}</td><td>${esc(x.no)}</td><td>${esc(itemSectionLabel[x.ri]||'')}</td><td>${esc(r.a||'')}</td><td>${esc(r.d)}</td><td>${r.p!=null?fmt(r.p):''}</td><td>${fmt2(x.dq)}</td><td>${(x.dp*100).toFixed(0)}٪</td><td>${fmt(x.dv)}</td><td>${fmt2(x.q)}</td><td>${fmt(x.t)}</td></tr>`;}).join('')+'</tbody>';
+  exportExcel(t,'بيانات_المستخلصات.xls','بيانات المستخلصات — مشروع صواري');});
+
 /* ---------- tabs ---------- */
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById(t.dataset.v).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});});
-document.querySelectorAll('.subtab').forEach(t=>t.onclick=()=>{const parent=t.dataset.p;document.querySelectorAll(`.subtab[data-p="${parent}"]`).forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll(`#${parent} .subview`).forEach(x=>x.classList.remove('active'));const map={c:'sub-c',prev:'sub-prev',nx:'sub-nx',secs:'sub-secs',full:'sub-full',prog:'sub-prog',cmp:'sub-cmp'};document.getElementById(map[t.dataset.s]).classList.add('active');});
+document.querySelectorAll('.subtab').forEach(t=>t.onclick=()=>{const parent=t.dataset.p;document.querySelectorAll(`.subtab[data-p="${parent}"]`).forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll(`#${parent} .subview`).forEach(x=>x.classList.remove('active'));const map={c:'sub-c',prev:'sub-prev',nx:'sub-nx',secs:'sub-secs',full:'sub-full',prog:'sub-prog',data:'sub-data',cmp:'sub-cmp'};document.getElementById(map[t.dataset.s]).classList.add('active');});
 
 /* ---------- init ---------- */
 loadBoq();loadUser();setBqLockUI();renderAll();renderRing(true);renderSkyline();renderSections();renderFullBOQ('');initAnOptions();anSection.value='all';renderProgression();renderCmpChips();renderCompare();

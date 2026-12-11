@@ -333,8 +333,10 @@
     <div class="ctrls"><div class="nx-summary" style="margin:0">
         <div class="s"><div class="l">عدد القيود</div><div class="v" id="wpCount">0</div></div>
         <div class="s"><div class="l">إجمالي القيمة (ج.م)</div><div class="v" id="wpSum">0</div></div>
-        <div class="s"><div class="l">إجمالي ض.ق.م</div><div class="v" id="wpSumVat">0</div></div></div>
+        <div class="s"><div class="l">إجمالي ض.ق.م</div><div class="v" id="wpSumVat">0</div></div>
+        <div class="s"><div class="l">الإجمالي شامل ض.ق.م</div><div class="v" id="wpSumTot">0</div></div></div>
       <div class="search" style="margin-inline-start:12px">🔎<input id="wpQ" placeholder="بحث في الأعمال / المورد / البيان…"></div>
+      <div style="display:flex;align-items:center;gap:6px;margin-inline-start:10px;font-size:12.5px;color:var(--muted)">من <div class="dparts" id="wpFrom"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD"></div> إلى <div class="dparts" id="wpTo"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD"></div></div>
       <div class="sp"></div><button class="btn xls" id="wpXls">⬇ تصدير Excel</button></div>
     <div id="wpArea"></div>
   </div>
@@ -728,9 +730,9 @@ function initDataOptions(){const sec=document.getElementById('dtSec'),cs=documen
   cs.innerHTML='<option value="">كل المقاولين</option>'+CONTRACTORS.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('');
   if(sv!==''&&+sv<SECTION_ITEMS.length)sec.value=sv;if(cv!==''&&+cv<CONTRACTORS.length)cs.value=cv;}
 function dpVal(id){const w=document.getElementById(id);const g=k=>w.querySelector(`[data-dp=${k}]`).value.trim();const y=g('y'),m=g('m'),d=g('d');
-  if(y.length!==4)return '';const mm=m?String(Math.min(12,Math.max(1,+m))).padStart(2,'0'):(id==='dtTo'?'12':'01');const dd=d?String(Math.min(31,Math.max(1,+d))).padStart(2,'0'):(id==='dtTo'?'31':'01');return `${y}-${mm}-${dd}`;}
+  if(y.length!==4)return '';const mm=m?String(Math.min(12,Math.max(1,+m))).padStart(2,'0'):(/To$/.test(id)?'12':'01');const dd=d?String(Math.min(31,Math.max(1,+d))).padStart(2,'0'):(/To$/.test(id)?'31':'01');return `${y}-${mm}-${dd}`;}
 document.querySelectorAll('.dparts').forEach(w=>{const ins=[...w.querySelectorAll('input')];ins.forEach((inp,k)=>{
-  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,+inp.maxLength);if(inp.value.length>=+inp.maxLength&&ins[k+1])ins[k+1].focus();if(w.id.indexOf('dt')===0)renderData();});
+  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,+inp.maxLength);if(inp.value.length>=+inp.maxLength&&ins[k+1])ins[k+1].focus();if(w.id.indexOf('dt')===0)renderData();else if(w.id==='wpFrom'||w.id==='wpTo')renderWip();});
   inp.addEventListener('keydown',e=>{if(e.key==='Backspace'&&inp.value===''&&ins[k-1]){ins[k-1].focus();}});});});
 function dataFiltered(){const q=document.getElementById('dtQ').value.trim(),sv=document.getElementById('dtSec').value,cv=document.getElementById('dtC').value,
   f=dpVal('dtFrom'),t=dpVal('dtTo');const S=sv!==''?new Set(SECTION_ITEMS[+sv].items):null;
@@ -786,12 +788,12 @@ function wpEdit(id){const x=wipEntries().find(e=>e.id===id);if(!x||x.auto)return
   document.getElementById('wpS').value=x.s||'';document.getElementById('wpN').value=x.n||'';document.getElementById('wpSave').textContent='✓ حفظ التعديل';document.getElementById('wpCancel').style.display='';window.scrollTo({top:document.getElementById('sub-wip').offsetTop-80,behavior:'smooth'});}
 function wpDel(id){const x=wipEntries().find(e=>e.id===id);if(!x||x.auto)return;if(!confirm('حذف قيد «'+x.w+'» بتاريخ '+x.d+'؟'))return;const o=wipStore();
   if(id.indexOf('u')===0)o.added=o.added.filter(e=>e.id!==id);else{o.deleted.push(id);delete o.edited[id];}wipSaveStore(o);if(WP_EDIT===id)wpClear();renderWip();toast('🗑 تم حذف القيد');}
-function wipFiltered(){const q=document.getElementById('wpQ').value.trim();return wipEntries().filter(x=>!q||(x.w||'').includes(q)||(x.s||'').includes(q)||(x.n||'').includes(q));}
+function wipFiltered(){const q=document.getElementById('wpQ').value.trim(),f=dpVal('wpFrom'),t=dpVal('wpTo');return wipEntries().filter(x=>(!q||(x.w||'').includes(q)||(x.s||'').includes(q)||(x.n||'').includes(q))&&(!f||x.d>=f)&&(!t||x.d<=t));}
 function renderWip(){const all=wipEntries();document.getElementById('wpWList').innerHTML=[...new Set(all.map(x=>x.w).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
   document.getElementById('wpSList').innerHTML=[...new Set(all.map(x=>x.s).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
   const rows=wipFiltered();const K=WP_SORT.k,D=WP_SORT.dir;const kv=x=>K==='t'?(x.v||0)+(x.vat||0):K==='v'||K==='vat'?(x[K]||0):(x[K]||'');
   rows.sort((a,b)=>{const p=kv(a),q=kv(b);let r=typeof p==='string'?p.localeCompare(q,'ar'):p-q;if(!r)r=(a.d<b.d?-1:a.d>b.d?1:0)||(a.w||'').localeCompare(b.w||'','ar');return r*D;});
-  let sv=0,st=0;rows.forEach(x=>{sv+=x.v||0;st+=x.vat||0;});document.getElementById('wpCount').textContent=en2ar(rows.length);document.getElementById('wpSum').textContent=fmt(sv);document.getElementById('wpSumVat').textContent=fmt(st);
+  let sv=0,st=0;rows.forEach(x=>{sv+=x.v||0;st+=x.vat||0;});document.getElementById('wpCount').textContent=en2ar(rows.length);document.getElementById('wpSum').textContent=fmt(sv);document.getElementById('wpSumVat').textContent=fmt(st);document.getElementById('wpSumTot').textContent=fmt(sv+st);
   const cols=[['d','التاريخ',100],['w','الأعمال',0],['v','القيمة',120],['vat','ض.ق.م',110],['t','الإجمالي',120],['s','المورد / المقاول',160],['n','بيان',0]];
   const head='<tr>'+cols.map(([k,l,w])=>`<th data-wk="${k}" style="cursor:pointer;user-select:none;${w?'width:'+w+'px':''}" title="اضغط للترتيب">${l} <span style="opacity:${K===k?1:.35}">${K===k?(D>0?'▲':'▼'):'⇅'}</span></th>`).join('')+'<th style="width:170px"></th></tr>';
   const body=rows.map(x=>`<tr class="it"><td class="n">${fmtDate(x.d)}</td><td>${esc(x.w||'')}</td><td class="n">${fmt2(x.v||0)}</td><td class="n">${x.vat!=null?fmt2(x.vat):'<span style="color:var(--muted)">—</span>'}</td><td class="n" style="font-weight:700">${fmt2((x.v||0)+(x.vat||0))}</td><td>${esc(x.s||'')}</td><td><div class="idesc" style="font-size:12.5px">${esc(x.n||'')}</div></td><td style="white-space:nowrap">${x.auto?'<span class="ubadge" style="background:#E7F0F5;color:#1B4965">من المستخلصات</span>':`<button class="exbtn" data-we="${x.id}">✎ تعديل</button><button class="exbtn del" data-wd="${x.id}">🗑 حذف</button>`}</td></tr>`).join('')

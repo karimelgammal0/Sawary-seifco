@@ -57,6 +57,8 @@
   .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px}
   .panel h3{font-size:15px;font-weight:700;margin-bottom:2px}.panel .ph{font-size:12px;color:var(--muted);margin-bottom:14px}
   .chart-box{position:relative;height:340px}.chart-box svg{width:100%;height:100%;display:block;overflow:visible}
+  .chtip{position:fixed;z-index:9999;pointer-events:none;background:#132330;color:#fff;padding:8px 12px;border-radius:9px;font-size:13px;line-height:1.55;box-shadow:0 6px 18px rgba(0,0,0,.22);display:none;white-space:nowrap;direction:rtl}.chtip b{display:block;font-size:13.5px}.chtip .tv{font-family:inherit;color:#FFE699}
+  #chartDonut .svg-seg{cursor:pointer;transition:opacity .15s,transform .15s;transform-origin:105px 105px}#chartDonut svg:hover .svg-seg{opacity:.55}#chartDonut svg .svg-seg:hover{opacity:1;transform:scale(1.04)}
   .donut-wrap{display:flex;align-items:center;gap:18px;height:340px;flex-wrap:wrap;justify-content:center}
   #chartDonut{width:210px;height:210px;flex:none;position:relative}#chartDonut svg{width:100%;height:100%}
   #chartDonut .dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -443,11 +445,13 @@ function renderCum(){const box=document.getElementById('chartCum');box.innerHTML
   const ln=document.createElementNS(NS,'polyline');ln.setAttribute('points',pts);ln.setAttribute('fill','none');ln.setAttribute('stroke','#1B4965');ln.setAttribute('stroke-width','2.5');ln.setAttribute('stroke-linejoin','round');svg.appendChild(ln);
   cumPts.forEach(p=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx',X(p.x));c.setAttribute('cy',Y(p.y));c.setAttribute('r','3.2');c.setAttribute('fill','#E9A319');c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','1.4');const tt=document.createElementNS(NS,'title');tt.textContent=`${p.x} — تراكمي ${fmt(p.y)} ج.م`;c.appendChild(tt);svg.appendChild(c);});
   box.appendChild(svg);}
+function chTip(ev,html){let t=document.getElementById('chTip');if(!t){t=document.createElement('div');t.id='chTip';t.className='chtip';document.body.appendChild(t);}
+  if(!ev){t.style.display='none';return;}t.innerHTML=html;t.style.display='block';const w=t.offsetWidth,h=t.offsetHeight;let x=ev.clientX+14,y=ev.clientY+14;if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+h>innerHeight-8)y=ev.clientY-h-14;t.style.left=x+'px';t.style.top=y+'px';}
 function renderDonut(){const host=document.getElementById('chartDonut');host.innerHTML='';const NS='http://www.w3.org/2000/svg';const R=90,r=54,cx=105,cy=105;const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 210 210');
   let a0=-Math.PI/2;const arc=(cx,cy,rad,a)=>[cx+rad*Math.cos(a),cy+rad*Math.sin(a)];
   CONTRACTORS.forEach(c=>{const f=GRAND?ctot(c)/GRAND:0;const a1=a0+f*2*Math.PI;const[x0,y0]=arc(cx,cy,R,a0),[x1,y1]=arc(cx,cy,R,a1),[x2,y2]=arc(cx,cy,r,a1),[x3,y3]=arc(cx,cy,r,a0);const lg=f>.5?1:0;
     const p=document.createElementNS(NS,'path');p.setAttribute('class','svg-seg');p.setAttribute('d',`M${x0},${y0} A${R},${R} 0 ${lg} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${lg} 0 ${x3},${y3} Z`);
-    p.setAttribute('fill',c.color);p.setAttribute('stroke','#fff');p.setAttribute('stroke-width','2');const tt=document.createElementNS(NS,'title');tt.textContent=`${c.name} — ${fmt(ctot(c))} ج.م (${(f*100).toFixed(1)}٪)`;p.appendChild(tt);svg.appendChild(p);a0=a1;});
+    p.setAttribute('fill',c.color);p.setAttribute('stroke','#fff');p.setAttribute('stroke-width','2');const tipH=`<b>${esc(c.name)}</b><span class="tv">${fmt(ctot(c))} ج.م</span> — ${(f*100).toFixed(1)}٪`;p.addEventListener('mousemove',ev=>chTip(ev,tipH));p.addEventListener('mouseleave',()=>chTip(null));svg.appendChild(p);a0=a1;});
   host.appendChild(svg);const ctr=document.createElement('div');ctr.className='dc';ctr.innerHTML=`<div class="dv">${fmtM(GRAND)}م</div><div class="dl">إجمالي المنصرف</div>`;host.appendChild(ctr);
   document.getElementById('donutLegend').innerHTML=CONTRACTORS.map(c=>{const f=GRAND?ctot(c)/GRAND:0;return `<div class="li"><i style="background:${c.color}"></i><span class="ln">${c.name}</span><span class="lv">${(f*100).toFixed(1)}٪</span></div>`;}).join('');}
 function renderSkyline(){const sky=document.getElementById('skyline');sky.innerHTML='';

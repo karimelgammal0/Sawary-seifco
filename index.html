@@ -117,6 +117,8 @@
   .nx-summary .s .v{font-family:'IBM Plex Mono';font-size:19px;font-weight:600;color:var(--slate);margin-top:2px}
   .nx-empty{padding:44px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:14px}
   #boqBody tr.secsub td{font-size:12.5px;color:var(--slate);background:#FAFBFC}#boqBody tr.secsub td:first-child{padding-inline-start:34px}.ssarrow{color:var(--muted);margin-inline-end:6px}.sscode{font-family:'IBM Plex Mono';font-size:11px;color:var(--muted);margin-inline-start:8px}
+  .dparts{display:flex;align-items:center;gap:4px;direction:ltr}.dparts input{text-align:center;font-family:'IBM Plex Mono';padding-inline:4px}.dparts input[data-dp=y]{width:64px}.dparts input[data-dp=m],.dparts input[data-dp=d]{width:42px}.dparts span{color:var(--muted)}
+  #dtTable tr.dx td{font-weight:700;background:#fff}#dtTable tr.ds td{background:#F4F7F9}#dtTable tr.ds td:first-child{padding-inline-start:28px}#dtTable tr.di td{font-size:12.5px}#dtTable tr.di td:first-child{padding-inline-start:52px}.tg{cursor:pointer;user-select:none;display:inline-block;width:18px;color:var(--slate);transition:transform .15s}.tg.open{transform:rotate(90deg)}
   table.fboq input.bq{width:96px;font-family:'IBM Plex Mono';font-size:13px;border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 7px;text-align:start;outline:0}table.fboq input.bq:focus{border-color:var(--amber)}table.fboq input.bq.mod{background:#FFE699;border-color:#E9A319;font-weight:700}.bqnote{font-size:12.5px;color:var(--muted);margin-inline-start:10px}
   table.fboq input.qty{width:92px;font-family:'IBM Plex Mono';font-size:13px;border:1px solid var(--amber);background:#FFFBF0;border-radius:7px;padding:5px 7px;text-align:start;outline:0}
   table.fboq input.qty:focus{border-color:var(--amber-d);background:#fff}
@@ -300,12 +302,12 @@
       <div class="fld" style="flex:1;min-width:220px"><label>الأعمال (بحث في اسم/رقم البند)</label><input class="inp" id="dtQ" placeholder="مثال: رخام، خرسانة، 9.12"></div>
       <div class="fld" style="min-width:200px"><label>الباب</label><select id="dtSec"></select></div>
       <div class="fld" style="min-width:180px"><label>المقاول</label><select id="dtC"></select></div>
-      <div class="fld"><label>من تاريخ</label><input class="inp" type="date" id="dtFrom"></div>
-      <div class="fld"><label>إلى تاريخ</label><input class="inp" type="date" id="dtTo"></div>
+      <div class="fld"><label>من تاريخ (سنة / شهر / يوم)</label><div class="dparts" id="dtFrom"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD"></div></div>
+      <div class="fld"><label>إلى تاريخ (سنة / شهر / يوم)</label><div class="dparts" id="dtTo"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD"></div></div>
     </div>
     <div class="ctrls"><div class="nx-summary" style="margin:0">
-        <div class="s"><div class="l">عدد السجلات</div><div class="v" id="dtCount">0</div></div>
-        <div class="s"><div class="l">إجمالي القيمة الحالية (ج.م)</div><div class="v" id="dtSum">0</div></div></div>
+        <div class="s"><div class="l">عدد المستخلصات</div><div class="v" id="dtCount">0</div></div>
+        <div class="s"><div class="l">إجمالي القيمة (ج.م)</div><div class="v" id="dtSum">0</div></div></div>
       <div class="sp"></div><button class="btn" id="dtReset">↺ مسح الفلاتر</button><button class="btn xls" id="dtXls">⬇ تصدير Excel</button></div>
     <div id="dtArea"></div>
   </div>
@@ -698,20 +700,38 @@ function initDataOptions(){const sec=document.getElementById('dtSec'),cs=documen
   sec.innerHTML='<option value="">كل الأبواب</option>'+SECTION_ITEMS.map((g,i)=>`<option value="${i}">${g.label}</option>`).join('');
   cs.innerHTML='<option value="">كل المقاولين</option>'+CONTRACTORS.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('');
   if(sv!==''&&+sv<SECTION_ITEMS.length)sec.value=sv;if(cv!==''&&+cv<CONTRACTORS.length)cs.value=cv;}
+function dpVal(id){const w=document.getElementById(id);const g=k=>w.querySelector(`[data-dp=${k}]`).value.trim();const y=g('y'),m=g('m'),d=g('d');
+  if(y.length!==4)return '';const mm=m?String(Math.min(12,Math.max(1,+m))).padStart(2,'0'):(id==='dtTo'?'12':'01');const dd=d?String(Math.min(31,Math.max(1,+d))).padStart(2,'0'):(id==='dtTo'?'31':'01');return `${y}-${mm}-${dd}`;}
+document.querySelectorAll('.dparts').forEach(w=>{const ins=[...w.querySelectorAll('input')];ins.forEach((inp,k)=>{
+  inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,+inp.maxLength);if(inp.value.length>=+inp.maxLength&&ins[k+1])ins[k+1].focus();renderData();});
+  inp.addEventListener('keydown',e=>{if(e.key==='Backspace'&&inp.value===''&&ins[k-1]){ins[k-1].focus();}});});});
 function dataFiltered(){const q=document.getElementById('dtQ').value.trim(),sv=document.getElementById('dtSec').value,cv=document.getElementById('dtC').value,
-  f=document.getElementById('dtFrom').value,t=document.getElementById('dtTo').value;const S=sv!==''?new Set(SECTION_ITEMS[+sv].items):null;
+  f=dpVal('dtFrom'),t=dpVal('dtTo');const S=sv!==''?new Set(SECTION_ITEMS[+sv].items):null;
   return dataRecords().filter(x=>{const r=BOQ_ROWS[x.ri];if(!r)return false;if(cv!==''&&x.ci!==+cv)return false;if(S&&!S.has(x.ri))return false;
     if(f&&x.d<f)return false;if(t&&x.d>t)return false;if(q&&!(r.d.includes(q)||(r.a||'').includes(q)))return false;return true;});}
-function renderData(){const rows=dataFiltered();const LIM=1500;let sum=0;rows.forEach(x=>sum+=x.dv);
-  document.getElementById('dtCount').textContent=en2ar(rows.length);document.getElementById('dtSum').textContent=fmt(sum);
-  if(!rows.length){document.getElementById('dtArea').innerHTML='<div class="nx-empty">لا توجد بيانات مطابقة للفلاتر.</div>';return;}
-  const body=rows.slice(0,LIM).map(x=>{const r=BOQ_ROWS[x.ri];return `<tr class="it"><td class="n">${fmtDate(x.d)}</td><td><span class="dot" style="background:${x.col};display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px"></span>${x.c}</td><td class="n">${x.no}</td><td>${itemSectionLabel[x.ri]||''}</td><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div></td><td class="n">${r.p!=null?fmt(r.p):''}</td><td class="n">${fmt2(x.dq)}</td><td class="pct">${(x.dp*100).toFixed(0)}٪</td><td class="n" style="font-weight:700">${fmt(x.dv)}</td><td class="n">${fmt2(x.q)}</td><td class="n">${fmt(x.t)}</td></tr>`;}).join('');
-  document.getElementById('dtArea').innerHTML=`<div class="fbwrap"><table class="fboq" id="dtTable"><thead><tr><th style="width:96px">التاريخ</th><th style="width:150px">المقاول</th><th style="width:70px">المستخلص</th><th style="width:130px">الباب</th><th style="width:66px">رقم البند</th><th>البند</th><th style="width:76px">الفئة</th><th style="width:80px">الكمية الحالية</th><th style="width:60px">النسبة الحالية</th><th style="width:100px">القيمة الحالية</th><th style="width:84px">الكمية التراكمية</th><th style="width:104px">القيمة التراكمية</th></tr></thead><tbody>${body}</tbody></table></div>`+(rows.length>LIM?`<div class="nx-empty">يُعرض أول ${en2ar(LIM)} سجل من ${en2ar(rows.length)} — ضيّق الفلاتر أو صدّر Excel لكل السجلات.</div>`:'');}
-['dtQ','dtSec','dtC','dtFrom','dtTo'].forEach(id=>{const el=document.getElementById(id);el.addEventListener(el.tagName==='INPUT'&&el.type!=='date'?'input':'change',renderData);});
-document.getElementById('dtReset').addEventListener('click',()=>{['dtQ','dtSec','dtC','dtFrom','dtTo'].forEach(id=>document.getElementById(id).value='');renderData();});
-document.getElementById('dtXls').addEventListener('click',()=>{const rows=dataFiltered();if(!rows.length){toast('لا توجد بيانات للتصدير');return;}
-  const t=document.createElement('table');t.innerHTML='<thead><tr><th>التاريخ</th><th>المقاول</th><th>المستخلص</th><th>الباب</th><th>رقم البند</th><th>البند</th><th>الفئة</th><th>الكمية الحالية</th><th>النسبة الحالية</th><th>القيمة الحالية</th><th>الكمية التراكمية</th><th>القيمة التراكمية</th></tr></thead><tbody>'+
-    rows.map(x=>{const r=BOQ_ROWS[x.ri];return `<tr><td>${x.d}</td><td>${esc(x.c)}</td><td>${esc(x.no)}</td><td>${esc(itemSectionLabel[x.ri]||'')}</td><td>${esc(r.a||'')}</td><td>${esc(r.d)}</td><td>${r.p!=null?fmt(r.p):''}</td><td>${fmt2(x.dq)}</td><td>${(x.dp*100).toFixed(0)}٪</td><td>${fmt(x.dv)}</td><td>${fmt2(x.q)}</td><td>${fmt(x.t)}</td></tr>`;}).join('')+'</tbody>';
+function exTax(ci,no,d){const c=CONTRACTORS[ci];if(!c)return .14;let e=c.ex.find(x=>x.no===no);if(!e)e=c.ex.find(x=>x.d===d);return e?e.t:.14;}
+function dataGroups(rows){const G=new Map();rows.forEach(x=>{const k=x.ci+'|'+x.no+'|'+x.d;if(!G.has(k))G.set(k,{k,ci:x.ci,c:x.c,col:x.col,no:x.no,d:x.d,v:0,secs:new Map()});const g=G.get(k);g.v+=x.dv;
+  const sl=itemSectionLabel[x.ri]||'أخرى';if(!g.secs.has(sl))g.secs.set(sl,{l:sl,v:0,items:[]});const s=g.secs.get(sl);s.v+=x.dv;s.items.push(x);});
+  return [...G.values()].map(g=>{g.t=exTax(g.ci,g.no,g.d);return g;}).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.ci-b.ci);}
+const DT_OPEN=new Set();
+function renderData(){const rows=dataFiltered();const groups=dataGroups(rows);let sv=0,st=0;groups.forEach(g=>{sv+=g.v;st+=g.v*g.t;});
+  document.getElementById('dtCount').textContent=en2ar(groups.length);document.getElementById('dtSum').textContent=fmt(sv);
+  if(!groups.length){document.getElementById('dtArea').innerHTML='<div class="nx-empty">لا توجد مستخلصات مطابقة للفلاتر.</div>';return;}
+  let body='';groups.forEach(g=>{const op=DT_OPEN.has(g.k);
+    body+=`<tr class="dx"><td><span class="tg ${op?'open':''}" data-k="${g.k}">◀</span>${g.no}</td><td><span style="background:${g.col};display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px"></span>${g.c}</td><td class="n">${fmtDate(g.d)}</td><td class="n">${fmt(g.v)}</td><td class="n">${fmt(g.v*g.t)} <span class="taxpill ${g.t===.05?'tax5':'tax14'}">${Math.round(g.t*100)}٪</span></td><td class="n">${fmt(g.v*(1+g.t))}</td></tr>`;
+    if(!op)return;[...g.secs.values()].forEach(s=>{const sk=g.k+'||'+s.l,so=DT_OPEN.has(sk);
+      body+=`<tr class="ds"><td colspan="3"><span class="tg ${so?'open':''}" data-k="${sk}">◀</span>${s.l} <span style="color:var(--muted);font-size:12px">(${en2ar(s.items.length)} بند)</span></td><td class="n">${fmt(s.v)}</td><td class="n">${fmt(s.v*g.t)}</td><td class="n">${fmt(s.v*(1+g.t))}</td></tr>`;
+      if(so)s.items.forEach(x=>{const r=BOQ_ROWS[x.ri];body+=`<tr class="di"><td colspan="3"><span class="n" style="color:var(--muted);margin-inline-end:6px">${r.a||''}</span>${r.d} <span style="color:var(--muted)">— كمية حالية ${fmt2(x.dq)} ${r.u||''} × ${r.p!=null?fmt(r.p):''}${Math.abs(x.dp)>1e-6?' — نسبة '+(x.dp*100).toFixed(0)+'٪':''}</span></td><td class="n">${fmt(x.dv)}</td><td class="n">${fmt(x.dv*g.t)}</td><td class="n">${fmt(x.dv*(1+g.t))}</td></tr>`;});});});
+  body+=`<tr class="sub"><td colspan="3">الإجمالي</td><td class="n">${fmt(sv)}</td><td class="n">${fmt(st)}</td><td class="n">${fmt(sv+st)}</td></tr>`;
+  document.getElementById('dtArea').innerHTML=`<div class="fbwrap"><table class="fboq" id="dtTable"><thead><tr><th style="width:130px">رقم المستخلص</th><th>المقاول</th><th style="width:110px">التاريخ</th><th style="width:130px">القيمة</th><th style="width:150px">ض.ق.م</th><th style="width:140px">الإجمالي شامل ض.ق.م</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  document.querySelectorAll('#dtTable .tg').forEach(t=>t.onclick=()=>{const k=t.dataset.k;if(DT_OPEN.has(k))DT_OPEN.delete(k);else DT_OPEN.add(k);renderData();});}
+['dtQ','dtSec','dtC'].forEach(id=>{const el=document.getElementById(id);el.addEventListener(el.tagName==='INPUT'?'input':'change',renderData);});
+document.getElementById('dtReset').addEventListener('click',()=>{['dtQ','dtSec','dtC'].forEach(id=>document.getElementById(id).value='');document.querySelectorAll('.dparts input').forEach(i=>i.value='');DT_OPEN.clear();renderData();});
+document.getElementById('dtXls').addEventListener('click',()=>{const groups=dataGroups(dataFiltered());if(!groups.length){toast('لا توجد بيانات للتصدير');return;}
+  let b='';groups.forEach(g=>{b+=`<tr class="h0"><td>${esc(g.no)}</td><td>${esc(g.c)}</td><td>${g.d}</td><td>${fmt(g.v)}</td><td>${fmt(g.v*g.t)}</td><td>${fmt(g.v*(1+g.t))}</td></tr>`;
+    [...g.secs.values()].forEach(s=>{b+=`<tr class="h1"><td></td><td>${esc(s.l)}</td><td></td><td>${fmt(s.v)}</td><td>${fmt(s.v*g.t)}</td><td>${fmt(s.v*(1+g.t))}</td></tr>`;
+      s.items.forEach(x=>{const r=BOQ_ROWS[x.ri];b+=`<tr><td>${esc(r.a||'')}</td><td>${esc(r.d)}</td><td>${fmt2(x.dq)}</td><td>${fmt(x.dv)}</td><td>${fmt(x.dv*g.t)}</td><td>${fmt(x.dv*(1+g.t))}</td></tr>`;});});});
+  const t=document.createElement('table');t.innerHTML='<thead><tr><th>رقم المستخلص / البند</th><th>المقاول / الباب / البند</th><th>التاريخ / الكمية الحالية</th><th>القيمة</th><th>ض.ق.م</th><th>الإجمالي شامل ض.ق.م</th></tr></thead><tbody>'+b+'</tbody>';
   exportExcel(t,'بيانات_المستخلصات.xls','بيانات المستخلصات — مشروع صواري');});
 
 /* ---------- tabs ---------- */

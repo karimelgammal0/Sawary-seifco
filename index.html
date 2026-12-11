@@ -138,6 +138,7 @@
   tr.grand td{background:var(--ink);color:#fff;font-weight:700;border-top:2px solid var(--amber);font-size:14px}
   tr.grand2 td{background:#263B4D;color:#EAF1F4;font-weight:600}
   .ctrls{display:flex;align-items:center;gap:12px;margin:0 0 14px;flex-wrap:wrap}
+  .advf{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}.advf .inp{width:120px;padding:7px 9px}
   .chk{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);cursor:pointer;background:var(--card);border:1px solid var(--line);padding:8px 12px;border-radius:10px;user-select:none}
   .chk input{width:16px;height:16px;accent-color:var(--slate)}
   .ctrls .sp{flex:1}
@@ -226,6 +227,7 @@
       <label class="chk"><input type="checkbox" id="pvOnlyCur"> عرض البنود ذات القيمة الحالية فقط</label>
       <div class="sp"></div>
       <button class="btn" id="pvEdit" style="display:none">✎ تعديل المستخلص</button><button class="btn" id="pvDel" style="display:none;color:#C0453B">🗑 حذف المستخلص</button>
+<span class="advf"><label>الدفعات المقدمة</label><input class="inp" id="pvAdv" inputmode="decimal" placeholder="0"></span><span class="advf"><label>السابق صرفه</label><input class="inp" id="pvPaid" inputmode="decimal" placeholder="تلقائي" title="اتركه فاضي ليُحسب تلقائياً من المستخلصات السابقة"></span>
       <button class="btn xls" id="pvXls" disabled>⬇ تصدير Excel</button>
       <button class="btn" id="pvPrint" disabled>🖨 طباعة</button>
     </div>
@@ -250,6 +252,7 @@
       <div class="sp"></div>
       <span class="nxedit" id="nxEditNote" style="display:none"></span><button class="btn" id="nxCancelEdit" style="display:none">✕ إلغاء التعديل</button>
       <button class="btn primary" id="nxCreate" disabled>✓ إنشاء المستخلص</button>
+<span class="advf"><label>الدفعات المقدمة</label><input class="inp" id="nxAdv" inputmode="decimal" placeholder="0"></span><span class="advf"><label>السابق صرفه</label><input class="inp" id="nxPaid" inputmode="decimal" placeholder="تلقائي" title="اتركه فاضي ليُحسب تلقائياً من المستخلصات السابقة"></span>
       <button class="btn xls" id="nxXls" disabled>⬇ تصدير Excel</button>
       <button class="btn" id="nxPrint" disabled>🖨 طباعة</button>
     </div>
@@ -549,7 +552,7 @@ function pvActions(){const e1=document.getElementById('pvEdit'),d1=document.getE
   if(!ok)e1.title=d1.title='التعديل والحذف متاحين لآخر مستخلص للمقاول فقط';}
 function renderPV(){const ci=+pvC.value,si=+pvS.value;const cur=snapMap(ci,si),prev=snapMap(ci,si-1);const only=document.getElementById('pvOnlyCur').checked;
   const head=`<div class="fbwrap"><table class="fboq"><thead><tr>
-    <th style="width:60px">رقم البند</th><th>اسم البند</th><th style="width:72px">الفئة</th>
+    <th style="width:60px">رقم بند المقايسة</th><th>اسم البند</th><th style="width:72px">الفئة</th>
     <th style="width:78px">كمية سابقة</th><th style="width:78px">كمية حالية</th><th style="width:84px">إجمالي الكمية</th>
     <th style="width:66px">نسبة سابقة</th><th style="width:66px">نسبة حالية</th><th style="width:72px">إجمالي النسبة</th>
     <th style="width:104px">إجمالي الأعمال</th></tr></thead><tbody>`;
@@ -568,7 +571,7 @@ function buildNX(raw,resetNo){nxRaw=raw;const nameWrap=document.getElementById('
   const keep=(only||onlyCur)?new Set(BOQ_ROWS.map((r,ri)=>ri).filter(ri=>{const r=BOQ_ROWS[ri];if(!r.it)return false;const st=nxState[raw+'_'+ri];
     if(onlyCur&&!(st&&(st.q!==''||st.p!=='')))return false;if(only&&(r.q!=null?r.q:0)-(execAll.get(ri)||0)<=1e-6)return false;return true;})):null;const H=keep?headsFor([...keep]):null;
   const head=`<div class="fbwrap"><table class="fboq"><thead><tr>
-    <th style="width:58px">رقم البند</th><th>اسم البند</th><th style="width:70px">الفئة</th>
+    <th style="width:58px">رقم بند المقايسة</th><th>اسم البند</th><th style="width:70px">الفئة</th>
     <th style="width:96px">الكميات المتبقية</th><th style="width:74px">كمية سابقة</th><th style="width:74px">كمية حالية</th><th style="width:90px">إجمالي الكمية</th>
     <th style="width:66px">نسبة سابقة</th><th style="width:66px">نسبة حالية</th><th style="width:82px">إجمالي النسبة</th>
     <th style="width:110px">اجمالي البند</th></tr></thead><tbody>`;
@@ -593,12 +596,13 @@ function buildNX(raw,resetNo){nxRaw=raw;const nameWrap=document.getElementById('
     inQ.addEventListener('input',rc);inP.addEventListener('input',rc);
     const s0=nxState[raw+'_'+ri];if(s0&&(s0.q!==''||s0.p!==''))rc();});
   updNX();}
+let nxCurVal=0;
 function updNX(){let count=0,val=0;const raw=nxRaw;const isNew=(raw==='__new__');const prev=(raw===''||isNew)?new Map():prevCumMap(+raw);
   document.querySelectorAll('#nxArea tr.it').forEach(tr=>{const ri=+tr.dataset.ri,r=BOQ_ROWS[ri];const price=r.p||0;const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1];
     const inQ=tr.querySelector('[data-totq]'),inP=tr.querySelector('[data-totp]');
     if((inQ&&inQ.value!=='')||(inP&&inP.value!=='')){count++;const tq=inQ.value===''?null:parseFloat(inQ.value),tp=inP.value===''?null:parseFloat(inP.value)/100;
       const eQ=tq!=null?tq:pQ,eP=tp!=null?tp:(pP>0?pP:1);val+=eQ*eP*price-pQ*(pP>0?pP:1)*price;}});
-  document.getElementById('nxCount').textContent=en2ar(count);document.getElementById('nxValue').textContent=fmt(val);}
+  document.getElementById('nxCount').textContent=en2ar(count);document.getElementById('nxValue').textContent=fmt(val);nxCurVal=val;}
 sel.addEventListener('change',e=>{if(nxEdit&&e.target.value!==String(nxEdit.ci)){cancelEdit(true);sel.value=e.target.value;}buildNX(e.target.value,true);});
 document.getElementById('nxOnlyRem').addEventListener('change',()=>{if(nxRaw!=='')buildNX(nxRaw,false);});
 document.getElementById('nxOnlyCur').addEventListener('change',()=>{if(nxRaw!=='')buildNX(nxRaw,false);});
@@ -664,18 +668,19 @@ window.addEventListener('beforeunload',ev=>{if(nxEdit){ev.preventDefault();ev.re
 /* ---------- export / print ---------- */
 function tableToRows(table){const out=[];table.querySelectorAll('tr').forEach(tr=>{const cells=[];tr.querySelectorAll('th,td').forEach(td=>{const inp=td.querySelector('input');let v=inp?(inp.value||inp.placeholder||''):td.textContent.trim();const span=+(td.getAttribute('colspan')||1);cells.push(v);for(let k=1;k<span;k++)cells.push('');});out.push(cells);});return out;}
 function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function exportExcel(table,filename,title){const trs=[...table.querySelectorAll('tr')];const rows=tableToRows(table);const ncol=Math.max(...rows.map(r=>r.length));
-  let h='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body dir="rtl"><table border="1">';
+function exportExcel(table,filename,title,summ){const trs=[...table.querySelectorAll('tr')];const rows=tableToRows(table);const ncol=Math.max(...rows.map(r=>r.length));
+  let h='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>مستخلص</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--><style>table{direction:rtl}</style></head><body dir="rtl"><table border="1" dir="rtl">';
   h+=`<tr><td colspan="${ncol}" style="font-weight:bold;font-size:15px">${esc(title)}</td></tr>`;
   rows.forEach((r,ri)=>{const tr=trs[ri];const isHead=tr&&tr.querySelector('th');const hc=tr&&/\bh[012]\b/.test(tr.className);const sub=tr&&/\bsub\b/.test(tr.className);
     const cellEls=[];if(tr)tr.querySelectorAll('th,td').forEach(td=>{cellEls.push(td);for(let k=1;k<+(td.getAttribute('colspan')||1);k++)cellEls.push(null);});
     const rowStyle=isHead?'background:#1B4965;color:#ffffff;font-weight:bold;':hc?'background:#DCE6EE;font-weight:bold;':sub?'background:#FBF3E2;font-weight:bold;':'';
     h+='<tr>'+r.map((c,ci)=>{const el=cellEls[ci];const hl=el&&el.classList&&el.classList.contains('chg');const n=c.replace(/,/g,'');const isNum=n!==''&&!isNaN(n)&&!/[٪%]/.test(c);
       const st='text-align:right;'+rowStyle+(hl?'background:#FFE699;color:#7F4F00;font-weight:bold;':'');return `<td style="${st}">${isNum?n:esc(c)}</td>`;}).join('')+'</tr>';});
+  if(summ)h+=summXls(summ,ncol);
   h+='</table></body></html>';const blob=new Blob(['\ufeff'+h],{type:'application/vnd.ms-excel;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();}
-function printTable(table,title){const clone=table.cloneNode(true);clone.querySelectorAll('input').forEach(i=>{const s=document.createElement('span');s.textContent=i.value||i.placeholder||'';i.replaceWith(s);});
+function printTable(table,title,summ){const clone=table.cloneNode(true);clone.querySelectorAll('input').forEach(i=>{const s=document.createElement('span');s.textContent=i.value||i.placeholder||'';i.replaceWith(s);});
   const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return;}
-  w.document.write(`<html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;padding:18px;color:#132330}h2{font-size:16px;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:10.5px}th,td{border:1px solid #999;padding:4px 6px;text-align:right;vertical-align:top}th{background:#1B4965;color:#fff}tr:nth-child(even) td{background:#f4f6f4}tr.sub td,tr.grand td{background:#eee;font-weight:bold}</style></head><body><h2>${esc(title)}</h2>${clone.outerHTML}</body></html>`);
+  w.document.write(`<html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;padding:18px;color:#132330}h2{font-size:16px;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:10.5px}th,td{border:1px solid #999;padding:4px 6px;text-align:right;vertical-align:top}th{background:#1B4965;color:#fff}tr:nth-child(even) td{background:#f4f6f4}tr.sub td,tr.grand td{background:#eee;font-weight:bold}tr.h0 td,tr.h1 td,tr.h2 td{background:#DCE6EE;font-weight:bold}td.chg{background:#FFE699 !important;color:#7F4F00;font-weight:bold}.smw{display:flex;align-items:flex-start;justify-content:space-between;gap:30px;margin-top:18px;page-break-inside:avoid}.smw table.sm{width:42%;font-size:11.5px}table.sm td.v{text-align:left;direction:ltr;white-space:nowrap}table.sm tr.net td{background:#FFE699 !important;font-weight:bold}@page{size:A4 landscape;margin:10mm}</style></head><body dir="rtl"><h2>${esc(title)}</h2>${clone.outerHTML}${summ?summPrint(summ):''}</body></html>`);
   w.document.close();w.focus();setTimeout(()=>w.print(),350);}
 function nxExportRows(){const raw=nxRaw;const isNew=(raw==='__new__');const prev=isNew?new Map():prevCumMap(+raw);const execAll=execQtyMap();
   const info=new Map();BOQ_ROWS.forEach((r,ri)=>{if(!r.it)return;const price=r.p||0;const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1];const st=nxState[raw+'_'+ri];const ent=st&&(st.q!==''||st.p!=='');
@@ -687,13 +692,34 @@ function nxExportRows(){const raw=nxRaw;const isNew=(raw==='__new__');const prev
     out+=`<tr class="it"><td>${r.a||''}</td><td>${r.d}</td><td>${r.p!=null?fmt(r.p):''}</td><td>${fmt2(x.rem)}</td><td>${fmt2(x.pQ)}</td><td class="${Math.abs(cq)>1e-9?'chg':''}">${fmt2(cq)}</td><td>${fmt2(x.eQ)}</td>
       <td>${(x.pP*100).toFixed(0)}٪</td><td class="${Math.abs(cp)>1e-9?'chg':''}">${(cp*100).toFixed(1)}٪</td><td>${(x.eP*100).toFixed(0)}٪</td><td>${fmt(x.tot)}</td></tr>`;});
   return out;}
-function exportTableFromRows(srcTable,bodyHtml,filename,title){const t=document.createElement('table');t.innerHTML=srcTable.querySelector('thead').outerHTML+'<tbody>'+bodyHtml+'</tbody>';exportExcel(t,filename,title);}
+function tableFromRows(srcTable,bodyHtml){const t=document.createElement('table');t.className=srcTable.className;t.innerHTML=srcTable.querySelector('thead').outerHTML+'<tbody>'+bodyHtml+'</tbody>';return t;}
+function exportTableFromRows(srcTable,bodyHtml,filename,title,summ){exportExcel(tableFromRows(srcTable,bodyHtml),filename,title,summ);}
+/* ---- extract financial summary (cumulative + current) ---- */
+function numIn(id){const v=document.getElementById(id).value.replace(/[,\s]/g,'');return v===''||isNaN(v)?null:parseFloat(v);}
+function snapRate(ci,sn){const c=CONTRACTORS[ci];if(!c||!c.ex.length)return .14;const ex=c.ex;
+  let e=(sn.uid&&ex.find(x=>x.uid===sn.uid))||ex.find(x=>x.d===sn.d);if(!e){const b=ex.filter(x=>x.d<=sn.d);e=b.length?b[b.length-1]:ex[ex.length-1];}return e.t!=null?e.t:.14;}
+function cumAV(ci,upto){const ss=(MATRIX[ci]||{s:[]}).s;let A=0,V=0,pt=0;for(let i=0;i<=upto&&i<ss.length;i++){const inc=ss[i].tot-pt;V+=inc*snapRate(ci,ss[i]);pt=ss[i].tot;A=ss[i].tot;}return {A,V};}
+function buildSumm(A,V,pA,pV,adv,paid){const ins=A*.05,ded=A*.01,prevNet=pA-pA*.05+pV-pA*.01;const P=paid!=null?paid:prevNet;const D=adv||0;
+  const cw=A-pA,cIns=cw*.05,cV=V-pV,cDed=cw*.01;
+  return {L:[['إجمالي الأعمال',A],['تأمين الأعمال 5٪',ins],['القيمة المضافة',V],['خصم منبع (1٪)',ded],['الدفعات المقدمة',D],['السابق صرفه',P],['صافي المستحق للمقاول',A-ins+V-ded-D-P]],
+    R:[['الأعمال الحالية',cw],['تأمين أعمال حالي',cIns],['قيمة مضافة حالية',cV],['خصم منبع حالي',cDed],['صافي المستخلص',cw-cIns+cV-cDed]]};}
+function pvSumm(){const ci=+pvC.value,si=+pvS.value;const cur=cumAV(ci,si),prev=si>0?cumAV(ci,si-1):{A:0,V:0};return buildSumm(cur.A,cur.V,prev.A,prev.V,numIn('pvAdv'),numIn('pvPaid'));}
+function nxSumm(){const isNew=(nxRaw==='__new__');const ci=isNew?-1:+nxRaw;const n=isNew?0:MATRIX[ci].s.length;const prev=n?cumAV(ci,n-1):{A:0,V:0};
+  const t=(parseFloat(document.getElementById('nxTax').value)||14)/100;return buildSumm(prev.A+nxCurVal,prev.V+nxCurVal*t,prev.A,prev.V,numIn('nxAdv'),numIn('nxPaid'));}
+function summXls(S,ncol){const lw=Math.min(2,Math.max(1,ncol-6)),rw=2;const gap=ncol-(lw+1)-(rw+1);let h=`<tr><td colspan="${ncol}" style="border:none"></td></tr>`;
+  const hd='background:#1B4965;color:#ffffff;font-weight:bold;text-align:right;';h+=`<tr><td colspan="${lw+1}" style="${hd}">ملخص المستخلص (تراكمي)</td>${gap>0?`<td colspan="${gap}" style="border:none"></td>`:''}<td colspan="${rw+1}" style="${hd}">ملخص المستخلص الحالي</td></tr>`;
+  const cell=(x,last)=>x?`<td colspan="${lw}" style="text-align:right;font-weight:bold;${last?'background:#FFE699;':'background:#DCE6EE;'}">${esc(x[0])}</td><td style="text-align:right;mso-number-format:'\\#\\,\\#\\#0';${last?'background:#FFE699;font-weight:bold;':''}">${Math.round(x[1])}</td>`:`<td colspan="${lw+1}" style="border:none"></td>`;
+  for(let i=0;i<S.L.length;i++){const r=i<S.R.length?S.R[i]:null;const rl=r?`<td colspan="${rw}" style="text-align:right;font-weight:bold;${i===S.R.length-1?'background:#FFE699;':'background:#DCE6EE;'}">${esc(r[0])}</td><td style="text-align:right;mso-number-format:'\\#\\,\\#\\#0';${i===S.R.length-1?'background:#FFE699;font-weight:bold;':''}">${Math.round(r[1])}</td>`:`<td colspan="${rw+1}" style="border:none"></td>`;
+    h+='<tr>'+cell(S.L[i],i===S.L.length-1)+(gap>0?`<td colspan="${gap}" style="border:none"></td>`:'')+rl+'</tr>';}
+  return h;}
+function summPrint(S){const tb=(t,rows)=>`<table class="sm"><thead><tr><th colspan="2">${t}</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${i===rows.length-1?'net':''}"><td>${esc(x[0])}</td><td class="v">${fmt(x[1])}</td></tr>`).join('')}</tbody></table>`;
+  return `<div class="smw">${tb('ملخص المستخلص (تراكمي)',S.L)}${tb('ملخص المستخلص الحالي',S.R)}</div>`;}
 function pvMeta(){const c=CONTRACTORS[+pvC.value];const sn=MATRIX[+pvC.value].s[+pvS.value];return {t:`مستخلص ${sn.l} — ${c.name} — ${fmtDate(sn.d)}`,f:`مستخلص_${(c.name)}_${sn.l}`.replace(/\s+/g,'_')};}
 function nxMeta(){const isNew=(nxRaw==='__new__');const name=isNew?(document.getElementById('nxNewName').value.trim()||'مقاول جديد'):CONTRACTORS[+nxRaw].name;const no=document.getElementById('nxNo').value||'';return {t:`مستخلص جديد رقم ${no} — ${name}`,f:`مستخلص_جديد_${name}_${no}`.replace(/\s+/g,'_')};}
-document.getElementById('pvXls').addEventListener('click',()=>{const tb=pvArea.querySelector('table');if(!tb)return;const m=pvMeta();exportTableFromRows(tb,pvRows(+pvC.value,+pvS.value,'any').out,m.f+'.xls',m.t);});
-document.getElementById('pvPrint').addEventListener('click',()=>{const tb=pvArea.querySelector('table');if(!tb)return;const m=pvMeta();printTable(tb,m.t);});
-document.getElementById('nxXls').addEventListener('click',()=>{const tb=nxArea.querySelector('table');if(!tb)return;const m=nxMeta();exportTableFromRows(tb,nxExportRows(),m.f+'.xls',m.t);});
-document.getElementById('nxPrint').addEventListener('click',()=>{const tb=nxArea.querySelector('table');if(!tb)return;const m=nxMeta();printTable(tb,m.t);});
+document.getElementById('pvXls').addEventListener('click',()=>{const tb=pvArea.querySelector('table');if(!tb)return;const m=pvMeta();exportTableFromRows(tb,pvRows(+pvC.value,+pvS.value,'any').out,m.f+'.xls',m.t,pvSumm());});
+document.getElementById('pvPrint').addEventListener('click',()=>{const tb=pvArea.querySelector('table');if(!tb)return;const m=pvMeta();printTable(tableFromRows(tb,pvRows(+pvC.value,+pvS.value,'any').out),m.t,pvSumm());});
+document.getElementById('nxXls').addEventListener('click',()=>{const tb=nxArea.querySelector('table');if(!tb)return;const m=nxMeta();updNX();exportTableFromRows(tb,nxExportRows(),m.f+'.xls',m.t,nxSumm());});
+document.getElementById('nxPrint').addEventListener('click',()=>{const tb=nxArea.querySelector('table');if(!tb)return;updNX();const m=nxMeta();printTable(tableFromRows(tb,nxExportRows()),m.t,nxSumm());});
 
 /* ---------- analytics ---------- */
 const anSection=document.getElementById('anSection');let cmpSel=[0,1];

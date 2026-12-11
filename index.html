@@ -336,7 +336,7 @@ const ar2en=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)
 const en2ar=s=>String(s).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d]);
 function incNo(no){const m=ar2en(no).match(/(\d+)/);const suf=no.replace(/[٠-٩0-9]/g,'').trim();const n=m?parseInt(m[1])+1:1;return en2ar(n)+(suf?' '+suf:'');}
 let GRAND=0,REM=0,COMP=0;
-function recompute(){secExec();GRAND=CONTRACTORS.reduce((s,c)=>s+ctot(c),0);REM=BOQ_TOTAL-GRAND;COMP=pct(GRAND,BOQ_TOTAL);}
+function recompute(){secExec();GRAND=CONTRACTORS.reduce((s,c)=>s+ctot(c),0);REM=SECTIONS.reduce((a,x)=>a+Math.max(0,x.c-x.e),0);COMP=pct(GRAND,BOQ_TOTAL);}
 function prevCumMap(ci){const m=new Map();const mt=MATRIX[ci];if(mt&&mt.s.length){mt.s[mt.s.length-1].it.forEach(([ri,q,p])=>m.set(ri,[q,p]));}return m;}
 function execQtyMap(){const m=new Map();MATRIX.forEach(mt=>{if(!mt.s.length)return;mt.s[mt.s.length-1].it.forEach(([ri,q])=>m.set(ri,(m.get(ri)||0)+q));});return m;}
 function cleanLabel(d){const M=[['الموقع','الموقع'],['الخوازيق','الخوازيق'],['الخرسان','الخرسانة'],['المبان','المباني والحجر'],['المعدني','الأعمال المعدنية'],['العزل','العزل'],['الأبواب','الأبواب والشبابيك'],['التشطيب','التشطيبات'],['المصاعد','المصاعد'],['كييف','التكييف'],['تكييف','التكييف'],['الصحي','الأعمال الصحية والسباكة'],['الحريق','مكافحة الحريق'],['كهرباي','الأعمال الكهربائية'],['كهربائ','الأعمال الكهربائية'],['العينة','العينة']];for(const kv of M){if(d.indexOf(kv[0])>=0)return kv[1];}return d.replace(/[إأا]جمال[ىي]/,'').replace(/الأعمال|الاعمال|أعمال|اعمال/,'').replace(/\s+/g,' ').trim()||d;}

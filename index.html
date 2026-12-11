@@ -321,7 +321,9 @@
   </div>
   <div class="subview active" id="sub-wip">
     <div class="sec-title"><h2>أعمال تحت التنفيذ</h2><span class="hint">سجل إجمالي تكاليف المشروع — أضف قيداً جديداً أو عدّل/احذف قيداً موجوداً</span></div>
-    <div class="panel" style="margin-bottom:16px">
+    <div class="panel" style="margin-bottom:16px;padding:0">
+      <div id="wpToggle" style="cursor:pointer;user-select:none;padding:14px 18px;display:flex;align-items:center;gap:10px;font-weight:700"><span class="tg" id="wpTg">◀</span><span id="wpTitle">＋ إضافة قيد جديد</span></div>
+      <div id="wpForm" style="display:none;padding:0 18px 16px">
       <div class="nx-top" style="flex-wrap:wrap;gap:12px;margin:0">
         <div class="fld"><label>التاريخ (سنة / شهر / يوم)</label><div class="dparts" id="wpDate"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD"></div></div>
         <div class="fld" style="flex:1;min-width:200px"><label>الأعمال</label><input class="inp" id="wpW" list="wpWList" placeholder="مثال: تراخيص، استشاري…"><datalist id="wpWList"></datalist></div>
@@ -330,6 +332,7 @@
         <div class="fld" style="min-width:180px"><label>المورد أو المقاول</label><input class="inp" id="wpS" list="wpSList"><datalist id="wpSList"></datalist></div>
         <div class="fld" style="flex:1;min-width:200px"><label>بيان (ملاحظات)</label><input class="inp" id="wpN"></div>
         <div class="fld" style="justify-content:flex-end"><label>&nbsp;</label><div style="display:flex;gap:6px"><button class="btn primary" id="wpSave">✓ حفظ</button><button class="btn" id="wpCancel" style="display:none">✕ إلغاء التعديل</button></div></div>
+      </div>
       </div>
     </div>
     <div class="ctrls"><div class="nx-summary" style="margin:0">
@@ -793,15 +796,16 @@ function wpDateSet(v){const w=document.getElementById('wpDate');const [y,m,d]=(v
 function wpDateGet(){const w=document.getElementById('wpDate');const g=k=>w.querySelector(`[data-dp=${k}]`).value.trim();const y=g('y'),m=g('m'),d=g('d');if(y.length!==4||!m||!d)return '';
   const mm=+m,dd=+d;if(mm<1||mm>12||dd<1||dd>31)return '';return `${y}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;}
 function wpNum(id){const t=document.getElementById(id).value.replace(/,/g,'').trim();if(t==='')return null;const n=parseFloat(t);return isNaN(n)?NaN:n;}
-function wpClear(){wpDateSet('');['wpW','wpV','wpVat','wpS','wpN'].forEach(i=>document.getElementById(i).value='');WP_EDIT=null;document.getElementById('wpSave').textContent='✓ حفظ';document.getElementById('wpCancel').style.display='none';}
+function wpOpen(o){document.getElementById('wpForm').style.display=o?'':'none';document.getElementById('wpTg').classList.toggle('open',o);}
+function wpClear(){wpDateSet('');['wpW','wpV','wpVat','wpS','wpN'].forEach(i=>document.getElementById(i).value='');WP_EDIT=null;document.getElementById('wpSave').textContent='✓ حفظ';document.getElementById('wpCancel').style.display='none';document.getElementById('wpTitle').textContent='＋ إضافة قيد جديد';}
 function wpSave(){const d=wpDateGet(),w=document.getElementById('wpW').value.trim(),v=wpNum('wpV'),vat=wpNum('wpVat'),sp=document.getElementById('wpS').value.trim(),n=document.getElementById('wpN').value.trim();
   if(!d){toast('اكتب التاريخ كامل (سنة/شهر/يوم)');return;}if(!w){toast('اكتب الأعمال');return;}if(v==null||isNaN(v)){toast('اكتب القيمة');return;}if(vat!=null&&isNaN(vat)){toast('ض.ق.م غير صحيحة');return;}
   const o=wipStore();const rec={d,w,v,vat:vat==null?null:vat,s:sp,n};
   if(WP_EDIT){if(WP_EDIT.indexOf('u')===0){const i=o.added.findIndex(x=>x.id===WP_EDIT);if(i>=0)o.added[i]=Object.assign({id:WP_EDIT},rec);}else o.edited[WP_EDIT]=rec;toast('✓ تم حفظ التعديل');}
   else{o.added.push(Object.assign({id:'u'+Date.now()},rec));toast('✓ تم حفظ القيد');}
-  wipSaveStore(o);wpClear();renderWip();}
+  wipSaveStore(o);wpClear();wpOpen(false);renderWip();}
 function wpEdit(id){const x=wipEntries().find(e=>e.id===id);if(!x||x.auto)return;WP_EDIT=id;wpDateSet(x.d);document.getElementById('wpW').value=x.w||'';document.getElementById('wpV').value=x.v!=null?x.v:'';document.getElementById('wpVat').value=x.vat!=null?x.vat:'';
-  document.getElementById('wpS').value=x.s||'';document.getElementById('wpN').value=x.n||'';document.getElementById('wpSave').textContent='✓ حفظ التعديل';document.getElementById('wpCancel').style.display='';window.scrollTo({top:document.getElementById('sub-wip').offsetTop-80,behavior:'smooth'});}
+  document.getElementById('wpS').value=x.s||'';document.getElementById('wpN').value=x.n||'';document.getElementById('wpSave').textContent='✓ حفظ التعديل';document.getElementById('wpCancel').style.display='';document.getElementById('wpTitle').textContent='✎ تعديل قيد «'+(x.w||'')+'»';wpOpen(true);window.scrollTo({top:document.getElementById('sub-wip').offsetTop-80,behavior:'smooth'});}
 function wpDel(id){const x=wipEntries().find(e=>e.id===id);if(!x||x.auto)return;if(!confirm('حذف قيد «'+x.w+'» بتاريخ '+x.d+'؟'))return;const o=wipStore();
   if(id.indexOf('u')===0)o.added=o.added.filter(e=>e.id!==id);else{o.deleted.push(id);delete o.edited[id];}wipSaveStore(o);if(WP_EDIT===id)wpClear();renderWip();toast('🗑 تم حذف القيد');}
 function wipFiltered(){const q=document.getElementById('wpQ').value.trim(),f=dpVal('wpFrom'),t=dpVal('wpTo');return wipEntries().filter(x=>(!q||(x.w||'').includes(q)||(x.s||'').includes(q)||(x.n||'').includes(q))&&(!f||x.d>=f)&&(!t||x.d<=t));}
@@ -817,7 +821,7 @@ function renderWip(){const all=wipEntries();document.getElementById('wpWList').i
   document.getElementById('wpArea').innerHTML=rows.length?`<div class="fbwrap"><table class="fboq" id="wpTable"><thead>${head}</thead><tbody>${body}</tbody></table></div>`:'<div class="nx-empty">لا توجد قيود.</div>';
   document.querySelectorAll('#wpTable th[data-wk]').forEach(th=>th.onclick=()=>{const k=th.dataset.wk;WP_SORT=WP_SORT.k===k?{k,dir:-WP_SORT.dir}:{k,dir:['v','vat','t'].includes(k)?-1:1};renderWip();});
   document.querySelectorAll('#wpTable [data-we]').forEach(b=>b.onclick=()=>wpEdit(b.dataset.we));document.querySelectorAll('#wpTable [data-wd]').forEach(b=>b.onclick=()=>wpDel(b.dataset.wd));}
-document.getElementById('wpSave').addEventListener('click',wpSave);document.getElementById('wpCancel').addEventListener('click',wpClear);document.getElementById('wpQ').addEventListener('input',renderWip);
+document.getElementById('wpSave').addEventListener('click',wpSave);document.getElementById('wpCancel').addEventListener('click',()=>{wpClear();wpOpen(false);});document.getElementById('wpToggle').addEventListener('click',()=>{const o=document.getElementById('wpForm').style.display==='none';wpOpen(o);if(!o&&WP_EDIT)wpClear();});document.getElementById('wpQ').addEventListener('input',renderWip);
 document.getElementById('wpXls').addEventListener('click',()=>{const rows=wipFiltered().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);if(!rows.length){toast('لا توجد قيود');return;}
   const t=document.createElement('table');t.innerHTML='<thead><tr><th>التاريخ</th><th>الأعمال</th><th>القيمة</th><th>ض.ق.م</th><th>الإجمالي</th><th>المورد / المقاول</th><th>بيان</th></tr></thead><tbody>'+rows.map(x=>`<tr><td>${x.d}</td><td>${esc(x.w||'')}</td><td>${fmt2(x.v||0)}</td><td>${x.vat!=null?fmt2(x.vat):''}</td><td>${fmt2((x.v||0)+(x.vat||0))}</td><td>${esc(x.s||'')}</td><td>${esc(x.n||'')}</td></tr>`).join('')+'</tbody>';
   exportExcel(t,'أعمال_تحت_التنفيذ.xls','دفاتر سيفكو — أعمال تحت التنفيذ');});

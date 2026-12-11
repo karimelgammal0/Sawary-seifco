@@ -263,7 +263,7 @@
   </div>
   <div class="subview" id="sub-full">
     <div class="sec-title"><h2>المقايسة الكاملة (BOQ)</h2><span class="hint">العناوين الرئيسية والفرعية وبنود الأعمال بالكمية والفئة والإجماليات</span></div>
-    <div class="boqtools"><div class="search">🔎<input id="boqSearch" placeholder="ابحث برقم البند أو الوصف…"></div><span class="bqnote" id="bqNote">✎ تقدر تعدّل كمية أي بند من خانة «الكمية» — التعديل يتحفظ في المتصفح ويتحدّث في ملخص الأبواب.</span><button class="btn" id="bqReset" style="display:none">↺ استرجاع كميات المقايسة الأصلية</button></div>
+    <div class="boqtools"><div class="search">🔎<input id="boqSearch" placeholder="ابحث برقم البند أو الوصف…"></div><button class="btn" id="bqLock">🔒 تفعيل تعديل الكميات</button><span class="bqnote" id="bqNote">تعديل كميات المقايسة محمي بكلمة مرور.</span><button class="btn" id="bqReset" style="display:none">↺ استرجاع كميات المقايسة الأصلية</button></div>
     <div class="fbwrap"><table class="fboq"><thead><tr><th style="width:70px">رقم البند</th><th>البند</th><th style="width:60px">الوحدة</th><th style="width:90px">الكمية</th><th style="width:90px">الفئة</th><th style="width:110px">الإجمالي</th></tr></thead><tbody id="fboqBody"></tbody></table></div>
   </div>
 </div></section>
@@ -410,7 +410,7 @@ function renderFullBOQ(filter){const tb=document.getElementById('fboqBody');cons
   const rows=BOQ_ROWS.map((r,ri)=>[r,ri]).filter(([r])=>!f||r.d.includes(f)||(r.a||'').includes(f));
   let html=rows.map(([r,ri])=>{const cls=rowClass(r);
     if(cls==='it'){const tot=(r.q!=null&&r.p!=null)?fmt(r.q*r.p):(r.t!=null?fmt(r.t):'');
-      return `<tr class="it"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div></td><td>${r.u||''}</td><td class="n">${r.q!=null?`<input class="bq${Math.abs(r.q-BOQ_Q0[ri])>1e-9?' mod':''}" data-bri="${ri}" inputmode="decimal" value="${+r.q.toFixed(4)}" title="كمية المقايسة الأصلية: ${fmt2(BOQ_Q0[ri])}">`:''}</td><td class="n">${r.p!=null?fmt(r.p):''}</td><td class="n">${tot}</td></tr>`;}
+      return `<tr class="it"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div></td><td>${r.u||''}</td><td class="n">${r.q!=null?(!BQ_UNLOCK?`<span style="${Math.abs(r.q-BOQ_Q0[ri])>1e-9?'background:#FFE699;font-weight:700;padding:2px 6px;border-radius:5px':''}" title="كمية المقايسة الأصلية: ${fmt2(BOQ_Q0[ri])}">${fmt2(r.q)}</span>`:`<input class="bq${Math.abs(r.q-BOQ_Q0[ri])>1e-9?' mod':''}" data-bri="${ri}" inputmode="decimal" value="${+r.q.toFixed(4)}" title="كمية المقايسة الأصلية: ${fmt2(BOQ_Q0[ri])}">`):''}</td><td class="n">${r.p!=null?fmt(r.p):''}</td><td class="n">${tot}</td></tr>`;}
     if(cls==='sub')return `<tr class="sub"><td class="n">${r.a||''}</td><td colspan="4"><div class="idesc">${r.d}</div></td><td class="n">${r.t!=null?fmt(r.t):''}</td></tr>`;
     return `<tr class="${cls}"><td class="n">${r.a||''}</td><td colspan="5"><div class="idesc">${r.d}</div></td></tr>`;}).join('');
   if(!f){const vat=BOQ_TOTAL*0.14;html+=`<tr class="grand"><td></td><td colspan="4" style="text-align:start">الإجمالي العام للمقايسة (أعمال عادية)</td><td class="n">${fmt(BOQ_TOTAL)}</td></tr>`+
@@ -419,8 +419,19 @@ function renderFullBOQ(filter){const tb=document.getElementById('fboqBody');cons
   tb.innerHTML=html;
   tb.querySelectorAll('input.bq').forEach(inp=>inp.addEventListener('change',()=>{const ri=+inp.dataset.bri;const v=inp.value.trim()===''?BOQ_Q0[ri]:parseFloat(inp.value.replace(/,/g,''));
     if(isNaN(v)||v<0){toast('اكتب كمية صحيحة');inp.value=+BOQ_ROWS[ri].q.toFixed(4);return;}BOQ_ROWS[ri].q=v;saveBoq();boqChanged();toast('✓ تم تعديل كمية البند '+(BOQ_ROWS[ri].a||'')+' إلى '+fmt2(v));}));
-  const nm=BOQ_ROWS.filter((r,ri)=>r.q!=null&&BOQ_Q0[ri]!=null&&Math.abs(r.q-BOQ_Q0[ri])>1e-9).length;const rb=document.getElementById('bqReset');rb.style.display=nm?'':'none';rb.textContent='↺ استرجاع كميات المقايسة الأصلية ('+en2ar(nm)+' بند معدّل)';}
+  const nm=BOQ_ROWS.filter((r,ri)=>r.q!=null&&BOQ_Q0[ri]!=null&&Math.abs(r.q-BOQ_Q0[ri])>1e-9).length;const rb=document.getElementById('bqReset');rb.style.display=(nm&&BQ_UNLOCK)?'':'none';rb.textContent='↺ استرجاع كميات المقايسة الأصلية ('+en2ar(nm)+' بند معدّل)';}
 /* ---------- editable BOQ quantities ---------- */
+let BQ_UNLOCK=false;try{BQ_UNLOCK=sessionStorage.getItem('sawary_bq_unlock')==='1';}catch(e){}
+const BQ_HASH='81a83544cf93c245178cbc1620030f1123f435af867c79d87135983c52ab39d9';
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function setBqLockUI(){document.getElementById('bqLock').textContent=BQ_UNLOCK?'🔓 قفل التعديل':'🔒 تفعيل تعديل الكميات';
+  document.getElementById('bqNote').textContent=BQ_UNLOCK?'✎ عدّل الكمية من خانتها — التعديل يتحفظ في المتصفح ويتحدّث في ملخص الأبواب.':'تعديل كميات المقايسة محمي بكلمة مرور.';}
+document.getElementById('bqLock').addEventListener('click',async()=>{
+  if(BQ_UNLOCK){BQ_UNLOCK=false;try{sessionStorage.removeItem('sawary_bq_unlock');}catch(e){}setBqLockUI();renderFullBOQ(document.getElementById('boqSearch').value);toast('🔒 تم قفل تعديل الكميات');return;}
+  const pw=prompt('اكتب كلمة المرور لتفعيل تعديل كميات المقايسة:');if(pw==null)return;
+  let ok=false;try{ok=(await sha256(pw.trim()))===BQ_HASH;}catch(e){ok=false;}
+  if(!ok){toast('✕ كلمة المرور غير صحيحة');return;}
+  BQ_UNLOCK=true;try{sessionStorage.setItem('sawary_bq_unlock','1');}catch(e){}setBqLockUI();renderFullBOQ(document.getElementById('boqSearch').value);toast('🔓 تم تفعيل تعديل الكميات');});
 const BOQ_Q0=BOQ_ROWS.map(r=>r.q),SEC_C0=SECTIONS.map(s=>s.c),SUB_T0=BOQ_ROWS.map(r=>r.t);const BOQ_LS='sawary_boq_qty_v1';
 const ITEM_SEC={},SEC_SUBROW=[];(function(){let start=0,si=0;BOQ_ROWS.forEach((r,ri)=>{if(!r.sub)return;if(r.d.indexOf('الأجمالى العام')>=0){start=ri+1;return;}
   for(let k=start;k<ri;k++)if(BOQ_ROWS[k].it)ITEM_SEC[k]=si;SEC_SUBROW[si]=ri;si++;start=ri+1;});})();
@@ -652,7 +663,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelect
 document.querySelectorAll('.subtab').forEach(t=>t.onclick=()=>{const parent=t.dataset.p;document.querySelectorAll(`.subtab[data-p="${parent}"]`).forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll(`#${parent} .subview`).forEach(x=>x.classList.remove('active'));const map={c:'sub-c',prev:'sub-prev',nx:'sub-nx',secs:'sub-secs',full:'sub-full',prog:'sub-prog',cmp:'sub-cmp'};document.getElementById(map[t.dataset.s]).classList.add('active');});
 
 /* ---------- init ---------- */
-loadBoq();loadUser();renderAll();renderRing(true);renderSkyline();renderSections();renderFullBOQ('');initAnOptions();anSection.value='all';renderProgression();renderCmpChips();renderCompare();
+loadBoq();loadUser();setBqLockUI();renderAll();renderRing(true);renderSkyline();renderSections();renderFullBOQ('');initAnOptions();anSection.value='all';renderProgression();renderCmpChips();renderCompare();
 document.getElementById('boqSearch').addEventListener('input',e=>renderFullBOQ(e.target.value));
 </script>
 </body>

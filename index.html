@@ -225,6 +225,7 @@
     <div class="ctrls">
       <label class="chk"><input type="checkbox" id="pvOnlyCur"> عرض البنود ذات القيمة الحالية فقط</label>
       <div class="sp"></div>
+      <button class="btn" id="pvEdit" style="display:none">✎ تعديل المستخلص</button><button class="btn" id="pvDel" style="display:none;color:#C0453B">🗑 حذف المستخلص</button>
       <button class="btn xls" id="pvXls" disabled>⬇ تصدير Excel</button>
       <button class="btn" id="pvPrint" disabled>🖨 طباعة</button>
     </div>
@@ -512,7 +513,7 @@ const pvC=document.getElementById('pvContractor'),pvS=document.getElementById('p
 function snapMap(ci,si){const m=new Map();if(si<0)return m;const snap=MATRIX[ci].s[si];snap.it.forEach(([ri,q,p,t])=>m.set(ri,[q,p,t]));return m;}
 function setPV(c,v){document.getElementById('pvCount').textContent=en2ar(c);document.getElementById('pvValue').textContent=fmt(v);}
 pvC.addEventListener('change',()=>{const ci=pvC.value;pvS.innerHTML='';
-  if(ci===''){pvS.disabled=true;pvS.innerHTML='<option>—</option>';pvArea.innerHTML='<div class="nx-empty">اختر مقاولاً ثم مستخلصاً لعرض تفاصيله.</div>';setPV(0,0);document.getElementById('pvXls').disabled=true;document.getElementById('pvPrint').disabled=true;return;}
+  if(ci===''){pvS.disabled=true;pvS.innerHTML='<option>—</option>';pvArea.innerHTML='<div class="nx-empty">اختر مقاولاً ثم مستخلصاً لعرض تفاصيله.</div>';setPV(0,0);document.getElementById('pvXls').disabled=true;document.getElementById('pvPrint').disabled=true;pvActions();return;}
   pvS.disabled=false;MATRIX[+ci].s.forEach((sn,si)=>{const inc=sn.tot-(si?MATRIX[+ci].s[si-1].tot:0);const o=document.createElement('option');o.value=si;o.textContent=`مستخلص ${sn.l} — ${fmtDate(sn.d)} — ${fmt(inc)} ج.م`;pvS.appendChild(o);});
   pvS.value=MATRIX[+ci].s.length-1;renderPV();});
 pvS.addEventListener('change',renderPV);
@@ -534,6 +535,10 @@ function pvRows(ci,si,mode){const cur=snapMap(ci,si),prev=snapMap(ci,si-1);let c
       <td class="prev pct">${(pv[1]*100).toFixed(0)}٪</td><td class="pct ${pChg?'chg':''}">${(cp*100).toFixed(0)}٪</td><td class="tot pct">${(cv[1]*100).toFixed(0)}٪</td>
       <td class="tot n">${fmt(cv[2])}</td></tr>`;});
   return {out,cnt,val};}
+function pvActions(){const e1=document.getElementById('pvEdit'),d1=document.getElementById('pvDel');e1.style.display=d1.style.display='none';e1.title=d1.title='';
+  if(pvC.value===''||pvS.value==='')return;const ci=+pvC.value,si=+pvS.value;const c=CONTRACTORS[ci],sn=MATRIX[ci]&&MATRIX[ci].s[si];if(!c||!sn||!sn.uid)return;
+  const last=c.ex[c.ex.length-1];e1.style.display=d1.style.display='';const ok=last&&last.uid===sn.uid;e1.disabled=d1.disabled=!ok;
+  if(!ok)e1.title=d1.title='التعديل والحذف متاحين لآخر مستخلص للمقاول فقط';}
 function renderPV(){const ci=+pvC.value,si=+pvS.value;const cur=snapMap(ci,si),prev=snapMap(ci,si-1);const only=document.getElementById('pvOnlyCur').checked;
   const head=`<div class="fbwrap"><table class="fboq"><thead><tr>
     <th style="width:60px">رقم البند</th><th>اسم البند</th><th style="width:72px">الفئة</th>
@@ -541,7 +546,7 @@ function renderPV(){const ci=+pvC.value,si=+pvS.value;const cur=snapMap(ci,si),p
     <th style="width:66px">نسبة سابقة</th><th style="width:66px">نسبة حالية</th><th style="width:72px">إجمالي النسبة</th>
     <th style="width:104px">إجمالي الأعمال</th></tr></thead><tbody>`;
   const T=pvRows(ci,si,only?'cur':'all');pvArea.innerHTML=head+T.out+'</tbody></table></div>';const cnt=T.cnt,val=T.val;
-  setPV(cnt,val);document.getElementById('pvXls').disabled=false;document.getElementById('pvPrint').disabled=false;}
+  setPV(cnt,val);pvActions();document.getElementById('pvXls').disabled=false;document.getElementById('pvPrint').disabled=false;}
 
 /* ---------- new extract ---------- */
 const sel=document.getElementById('nxContractor'),nxArea=document.getElementById('nxArea');
@@ -640,6 +645,8 @@ function editExtract(ci){if(nxEdit)cancelEdit(true);const t=takeLast(ci);if(!t)r
 function cancelEdit(silent){if(!nxEdit)return;const {ci,e,snap,si}=nxEdit;const c=CONTRACTORS[ci];c.ex.push(e);if(snap)MATRIX[ci].s.splice(si<0?MATRIX[ci].s.length:si,0,snap);c.next=incNo(e.no);
   nxEdit=null;Object.keys(nxState).forEach(k=>delete nxState[k]);setEditUI();recompute();renderAll();refreshAn();if(!silent){sel.value='';buildNX('',false);toast('تم إلغاء التعديل');}}
 document.getElementById('nxCancelEdit').addEventListener('click',()=>cancelEdit(false));
+document.getElementById('pvEdit').addEventListener('click',()=>{if(pvC.value!=='')editExtract(+pvC.value);});
+document.getElementById('pvDel').addEventListener('click',()=>{if(pvC.value!==''){delExtract(+pvC.value);if(pvC.value!=='')pvC.dispatchEvent(new Event('change'));}});
 window.addEventListener('beforeunload',ev=>{if(nxEdit){ev.preventDefault();ev.returnValue='';}});
 
 /* ---------- export / print ---------- */

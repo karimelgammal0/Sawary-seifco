@@ -237,7 +237,7 @@
       <div class="fld"><label>المقاول</label><select id="nxContractor"><option value="">— اختر المقاول —</option></select></div>
       <div class="fld" id="nxNewNameWrap" style="display:none"><label>اسم المقاول الجديد</label><input class="inp" id="nxNewName" placeholder="اكتب اسم المقاول"></div>
       <div class="fld"><label>رقم المستخلص</label><input class="inp" id="nxNo" style="width:110px" placeholder="—"></div>
-      <div class="fld"><label>التاريخ</label><input class="inp" type="date" id="nxDate"></div>
+      <div class="fld"><label>التاريخ (سنة / شهر / يوم)</label><div class="dparts" id="nxDateP"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD"></div></div>
       <div class="fld"><label>نسبة الضريبة</label><select id="nxTax"><option value="14">14٪</option><option value="5">5٪</option></select></div>
       <div class="nx-summary">
         <div class="s"><div class="l">عدد البنود المُدخلة</div><div class="v" id="nxCount">0</div></div>
@@ -600,10 +600,14 @@ sel.addEventListener('change',e=>{if(nxEdit&&e.target.value!==String(nxEdit.ci))
 document.getElementById('nxOnlyRem').addEventListener('change',()=>{if(nxRaw!=='')buildNX(nxRaw,false);});
 document.getElementById('nxOnlyCur').addEventListener('change',()=>{if(nxRaw!=='')buildNX(nxRaw,false);});
 
+function nxDateSet(v){const w=document.getElementById('nxDateP');const [y,m,d]=(v||'').split('-');w.querySelector('[data-dp=y]').value=y||'';w.querySelector('[data-dp=m]').value=m||'';w.querySelector('[data-dp=d]').value=d||'';}
+function nxDateParts(){const w=document.getElementById('nxDateP');return ['y','m','d'].map(k=>w.querySelector(`[data-dp=${k}]`).value.trim());}
+function nxDateGet(){const [y,m,d]=nxDateParts();if(y.length!==4||!m||!d)return '';const mm=+m,dd=+d;if(mm<1||mm>12||dd<1||dd>31)return '';return `${y}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;}
+function nxDatePartial(){const p=nxDateParts();return p.some(x=>x!=='')&&!nxDateGet();}
 function createExtract(){const raw=sel.value;if(raw===''){toast('اختر المقاول أولاً');return;}
   const isNew=(raw==='__new__');let ci=isNew?-1:+raw;let name=isNew?document.getElementById('nxNewName').value.trim():CONTRACTORS[ci].name;
   if(isNew&&!name){toast('اكتب اسم المقاول الجديد');return;}
-  const no=document.getElementById('nxNo').value.trim()||'١';const date=document.getElementById('nxDate').value||new Date().toISOString().slice(0,10);const tax=parseFloat(document.getElementById('nxTax').value)/100;
+  const no=document.getElementById('nxNo').value.trim()||'١';const date=nxDateGet()||new Date().toISOString().slice(0,10);if(nxDatePartial()){toast('اكتب التاريخ كامل (سنة/شهر/يوم) أو سيبه فاضي');return;}const tax=parseFloat(document.getElementById('nxTax').value)/100;
   const prev=isNew?new Map():prevCumMap(ci);const entered=[];let value=0;
   BOQ_ROWS.forEach((r,ri)=>{if(!r.it)return;const st=nxState[raw+'_'+ri];if(!st||(st.q===''&&st.p===''))return;
     const price=r.p||0;const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1];
@@ -645,7 +649,7 @@ function editExtract(ci){if(nxEdit)cancelEdit(true);const t=takeLast(ci);if(!t)r
   (t.snap?t.snap.it:[]).forEach(([ri,q,p])=>{const pv=prev.get(ri)||[0,0];if(Math.abs(q-pv[0])>1e-9||Math.abs(p-pv[1])>1e-9)nxState[raw+'_'+ri]={q:String(+q.toFixed(4)),p:String(+(p*100).toFixed(4))};});
   recompute();renderAll();
   document.querySelector('.tab[data-v="contractors"]').click();document.querySelector('.subtab[data-s="nx"]').click();
-  sel.value=raw;buildNX(raw,false);document.getElementById('nxNo').value=t.e.no;document.getElementById('nxDate').value=t.e.d;document.getElementById('nxTax').value=String(Math.round(t.e.t*100));
+  sel.value=raw;buildNX(raw,false);document.getElementById('nxNo').value=t.e.no;nxDateSet(t.e.d);document.getElementById('nxTax').value=String(Math.round(t.e.t*100));
   setEditUI();toast('عدّل الكميات أو البيانات ثم اضغط «حفظ التعديل»');}
 function cancelEdit(silent){if(!nxEdit)return;const {ci,e,snap,si}=nxEdit;const c=CONTRACTORS[ci];c.ex.push(e);if(snap)MATRIX[ci].s.splice(si<0?MATRIX[ci].s.length:si,0,snap);c.next=incNo(e.no);
   nxEdit=null;Object.keys(nxState).forEach(k=>delete nxState[k]);setEditUI();recompute();renderAll();refreshAn();if(!silent){sel.value='';buildNX('',false);toast('تم إلغاء التعديل');}}

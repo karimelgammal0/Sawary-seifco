@@ -336,7 +336,7 @@ const ar2en=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)
 const en2ar=s=>String(s).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[+d]);
 function incNo(no){const m=ar2en(no).match(/(\d+)/);const suf=no.replace(/[٠-٩0-9]/g,'').trim();const n=m?parseInt(m[1])+1:1;return en2ar(n)+(suf?' '+suf:'');}
 let GRAND=0,REM=0,COMP=0;
-function recompute(){GRAND=CONTRACTORS.reduce((s,c)=>s+ctot(c),0);REM=BOQ_TOTAL-GRAND;COMP=pct(GRAND,BOQ_TOTAL);}
+function recompute(){secExec();GRAND=CONTRACTORS.reduce((s,c)=>s+ctot(c),0);REM=BOQ_TOTAL-GRAND;COMP=pct(GRAND,BOQ_TOTAL);}
 function prevCumMap(ci){const m=new Map();const mt=MATRIX[ci];if(mt&&mt.s.length){mt.s[mt.s.length-1].it.forEach(([ri,q,p])=>m.set(ri,[q,p]));}return m;}
 function execQtyMap(){const m=new Map();MATRIX.forEach(mt=>{if(!mt.s.length)return;mt.s[mt.s.length-1].it.forEach(([ri,q])=>m.set(ri,(m.get(ri)||0)+q));});return m;}
 function cleanLabel(d){const M=[['الموقع','الموقع'],['الخوازيق','الخوازيق'],['الخرسان','الخرسانة'],['المبان','المباني والحجر'],['المعدني','الأعمال المعدنية'],['العزل','العزل'],['الأبواب','الأبواب والشبابيك'],['التشطيب','التشطيبات'],['المصاعد','المصاعد'],['كييف','التكييف'],['تكييف','التكييف'],['الصحي','الأعمال الصحية والسباكة'],['الحريق','مكافحة الحريق'],['كهرباي','الأعمال الكهربائية'],['كهربائ','الأعمال الكهربائية'],['العينة','العينة']];for(const kv of M){if(d.indexOf(kv[0])>=0)return kv[1];}return d.replace(/[إأا]جمال[ىي]/,'').replace(/الأعمال|الاعمال|أعمال|اعمال/,'').replace(/\s+/g,' ').trim()||d;}
@@ -420,6 +420,10 @@ function renderFullBOQ(filter){const tb=document.getElementById('fboqBody');cons
   tb.querySelectorAll('input.bq').forEach(inp=>inp.addEventListener('change',()=>{const ri=+inp.dataset.bri;const v=inp.value.trim()===''?BOQ_Q0[ri]:parseFloat(inp.value.replace(/,/g,''));
     if(isNaN(v)||v<0){toast('اكتب كمية صحيحة');inp.value=+BOQ_ROWS[ri].q.toFixed(4);return;}BOQ_ROWS[ri].q=v;saveBoq();boqChanged();toast('✓ تم تعديل كمية البند '+(BOQ_ROWS[ri].a||'')+' إلى '+fmt2(v));}));
   const nm=BOQ_ROWS.filter((r,ri)=>r.q!=null&&BOQ_Q0[ri]!=null&&Math.abs(r.q-BOQ_Q0[ri])>1e-9).length;const rb=document.getElementById('bqReset');rb.style.display=(nm&&BQ_UNLOCK)?'':'none';rb.textContent='↺ استرجاع كميات المقايسة الأصلية ('+en2ar(nm)+' بند معدّل)';}
+/* executed per section = latest snapshot of every contractor (incl. extracts added in the browser) */
+function secExec(){if(typeof ITEM_SEC==='undefined')return;const e=new Array(SECTIONS.length).fill(0);
+  MATRIX.forEach(mt=>{if(!mt||!mt.s.length)return;mt.s[mt.s.length-1].it.forEach(([ri,q,p,t])=>{const si=ITEM_SEC[ri];if(si!=null)e[si]+=t||0;});});
+  SECTIONS.forEach((s,i)=>s.e=e[i]);}
 /* ---------- editable BOQ quantities ---------- */
 let BQ_UNLOCK=false;try{BQ_UNLOCK=sessionStorage.getItem('sawary_bq_unlock')==='1';}catch(e){}
 const BQ_HASH='81a83544cf93c245178cbc1620030f1123f435af867c79d87135983c52ab39d9';
@@ -447,7 +451,7 @@ function boqChanged(){applyBoqQty();recompute();renderAll();renderSections();ren
 document.getElementById('bqReset').addEventListener('click',()=>{if(!confirm('استرجاع كل كميات المقايسة الأصلية وإلغاء كل التعديلات؟'))return;BOQ_ROWS.forEach((r,ri)=>{if(BOQ_Q0[ri]!=null)r.q=BOQ_Q0[ri];});saveBoq();boqChanged();toast('↺ تم استرجاع كميات المقايسة الأصلية');});
 function renderPvOptions(){const cur=pvC.value;pvC.innerHTML='<option value="">— اختر المقاول —</option>'+CONTRACTORS.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('');if(cur!==''&&+cur<CONTRACTORS.length)pvC.value=cur;}
 function renderNxOptions(){const cur=sel.value;sel.innerHTML='<option value="">— اختر المقاول —</option>'+CONTRACTORS.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('')+'<option value="__new__">＋ مقاول جديد…</option>';if(cur==='__new__'||(cur!==''&&+cur<CONTRACTORS.length))sel.value=cur;}
-function renderAll(){recompute();renderKPIs();renderRing();renderCum();renderDonut();renderCards();renderPvOptions();renderNxOptions();renderCmpChips();}
+function renderAll(){recompute();renderSections();renderSkyline();renderKPIs();renderRing();renderCum();renderDonut();renderCards();renderPvOptions();renderNxOptions();renderCmpChips();}
 
 /* ---------- previous extracts ---------- */
 const pvC=document.getElementById('pvContractor'),pvS=document.getElementById('pvSnap'),pvArea=document.getElementById('pvArea');

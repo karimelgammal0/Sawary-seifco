@@ -116,6 +116,7 @@
   .nx-summary .s{text-align:center}.nx-summary .s .l{font-size:11.5px;color:var(--muted)}
   .nx-summary .s .v{font-family:'IBM Plex Mono';font-size:19px;font-weight:600;color:var(--slate);margin-top:2px}
   .nx-empty{padding:44px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:14px}
+  #boqBody tr.secsub td{font-size:12.5px;color:var(--slate);background:#FAFBFC}#boqBody tr.secsub td:first-child{padding-inline-start:34px}.ssarrow{color:var(--muted);margin-inline-end:6px}.sscode{font-family:'IBM Plex Mono';font-size:11px;color:var(--muted);margin-inline-start:8px}
   table.fboq input.bq{width:96px;font-family:'IBM Plex Mono';font-size:13px;border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 7px;text-align:start;outline:0}table.fboq input.bq:focus{border-color:var(--amber)}table.fboq input.bq.mod{background:#FFE699;border-color:#E9A319;font-weight:700}.bqnote{font-size:12.5px;color:var(--muted);margin-inline-start:10px}
   table.fboq input.qty{width:92px;font-family:'IBM Plex Mono';font-size:13px;border:1px solid var(--amber);background:#FFFBF0;border-radius:7px;padding:5px 7px;text-align:start;outline:0}
   table.fboq input.qty:focus{border-color:var(--amber-d);background:#fff}
@@ -254,14 +255,14 @@
 
 <section class="view" id="boq"><div class="wrap">
   <div class="subtabs">
-    <button class="subtab active" data-s="full" data-p="boq">BOQ — المقايسة الكاملة</button>
-    <button class="subtab" data-s="secs" data-p="boq">ملخص الأبواب</button>
+    <button class="subtab" data-s="full" data-p="boq">BOQ — المقايسة الكاملة</button>
+    <button class="subtab active" data-s="secs" data-p="boq">ملخص الأبواب</button>
   </div>
-  <div class="subview" id="sub-secs">
+  <div class="subview active" id="sub-secs">
     <div class="sec-title"><h2>ملخص أبواب المقايسة</h2><span class="hint">قيمة العقد والمنفذ والمتبقي لكل باب</span></div>
     <table class="boq"><thead><tr><th>الباب</th><th>قيمة العقد (ج.م)</th><th>المنفذ (ج.م)</th><th>المتبقي (ج.م)</th><th style="min-width:180px">نسبة الإنجاز</th></tr></thead><tbody id="boqBody"></tbody><tfoot><tr id="boqFoot"></tr></tfoot></table>
   </div>
-  <div class="subview active" id="sub-full">
+  <div class="subview" id="sub-full">
     <div class="sec-title"><h2>المقايسة الكاملة (BOQ)</h2><span class="hint">العناوين الرئيسية والفرعية وبنود الأعمال بالكمية والفئة والإجماليات</span></div>
     <div class="boqtools"><div class="search">🔎<input id="boqSearch" placeholder="ابحث برقم البند أو الوصف…"></div><button class="btn" id="bqLock">🔒 تفعيل تعديل الكميات</button><span class="bqnote" id="bqNote">تعديل كميات المقايسة محمي بكلمة مرور.</span><button class="btn" id="bqReset" style="display:none">↺ استرجاع كميات المقايسة الأصلية</button></div>
     <div class="fbwrap"><table class="fboq"><thead><tr><th style="width:70px">رقم البند</th><th>البند</th><th style="width:60px">الوحدة</th><th style="width:90px">الكمية</th><th style="width:90px">الفئة</th><th style="width:110px">الإجمالي</th></tr></thead><tbody id="fboqBody"></tbody></table></div>
@@ -402,9 +403,15 @@ function renderCards(){const cbar=document.getElementById('cbar');cbar.innerHTML
       <div class="cbody"><table class="ex"><thead><tr><th>رقم المستخلص</th><th>التاريخ</th><th>القيمة (ج.م)</th><th>الضريبة</th><th>شامل الضريبة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
     card.querySelectorAll('[data-act]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const ci=+b.dataset.ci;if(b.dataset.act==='del')delExtract(ci);else editExtract(ci);});
     card.querySelector('.chead').onclick=()=>card.classList.toggle('open');if(i===0)card.classList.add('open');cbar.appendChild(card);});}
+function finishSubRows(){const lat=new Map();MATRIX.forEach(mt=>{if(!mt||!mt.s.length)return;mt.s[mt.s.length-1].it.forEach(([ri,q,p,t])=>lat.set(ri,(lat.get(ri)||0)+(t||0)));});
+  return SECTION_ITEMS.filter(g=>g.label.indexOf('التشطيبات — ')===0).map(g=>{let c=0,e=0;g.items.forEach(ri=>{const r=BOQ_ROWS[ri];c+=(r.q||0)*(r.p||0);e+=lat.get(ri)||0;});
+    const codes=g.items.map(ri=>BOQ_ROWS[ri].a).filter(Boolean);const code=codes.length?(codes[0]===codes[codes.length-1]?codes[0]:codes[0]+' – '+codes[codes.length-1]):'';
+    return {n:g.label.replace('التشطيبات — ',''),c,e,code};});}
 function renderSections(){const boqBody=document.getElementById('boqBody');let tc=0,te=0;boqBody.innerHTML='';
   SECTIONS.forEach(s=>{tc+=s.c;te+=s.e;const p=pct(s.e,s.c),over=s.e>s.c&&s.c>0;const col=over?'#C0453B':p>=.95?'#2E7D5B':p<.5?'#E9A319':'#2C6E8F';const rem=s.c-s.e;
-    boqBody.insertAdjacentHTML('beforeend',`<tr><td>${s.n}</td><td class="n">${fmt(s.c)}</td><td class="n">${fmt(s.e)}</td><td class="n" style="${rem<0?'color:var(--red)':''}">${fmt(rem)}</td><td><div class="minibar"><span class="mp">${(p*100).toFixed(0)}٪</span><span class="mt"><i style="width:${Math.min(100,p*100)}%;background:${col}"></i></span>${over?'<span class="tagover">تجاوز</span>':''}</div></td></tr>`);});
+    boqBody.insertAdjacentHTML('beforeend',`<tr><td>${s.n}</td><td class="n">${fmt(s.c)}</td><td class="n">${fmt(s.e)}</td><td class="n" style="${rem<0?'color:var(--red)':''}">${fmt(rem)}</td><td><div class="minibar"><span class="mp">${(p*100).toFixed(0)}٪</span><span class="mt"><i style="width:${Math.min(100,p*100)}%;background:${col}"></i></span>${over?'<span class="tagover">تجاوز</span>':''}</div></td></tr>`);
+    if(s.n==='التشطيبات')finishSubRows().forEach(g=>{const gp=pct(g.e,g.c),gover=g.e>g.c&&g.c>0;const gcol=gover?'#C0453B':gp>=.95?'#2E7D5B':gp<.5?'#E9A319':'#2C6E8F';const gr=g.c-g.e;
+      boqBody.insertAdjacentHTML('beforeend',`<tr class="secsub"><td><span class="ssarrow">↳</span>${g.n}<span class="sscode">${g.code}</span></td><td class="n">${fmt(g.c)}</td><td class="n">${fmt(g.e)}</td><td class="n" style="${gr<0?'color:var(--red)':''}">${fmt(gr)}</td><td><div class="minibar"><span class="mp">${(gp*100).toFixed(0)}٪</span><span class="mt"><i style="width:${Math.min(100,gp*100)}%;background:${gcol}"></i></span>${gover?'<span class="tagover">تجاوز</span>':''}</div></td></tr>`);});});
   document.getElementById('boqFoot').innerHTML=`<td>الإجمالي</td><td class="n">${fmt(tc)}</td><td class="n">${fmt(te)}</td><td class="n">${fmt(SECTIONS.reduce((a,x)=>a+Math.max(0,x.c-x.e),0))}</td><td class="n">${(pct(te,tc)*100).toFixed(1)}٪</td>`;}
 function renderFullBOQ(filter){const tb=document.getElementById('fboqBody');const f=(filter||'').trim();
   const rows=BOQ_ROWS.map((r,ri)=>[r,ri]).filter(([r])=>!f||r.d.includes(f)||(r.a||'').includes(f));

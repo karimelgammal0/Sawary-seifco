@@ -463,10 +463,10 @@ function renderSkyline(){const sky=document.getElementById('skyline');sky.innerH
 function renderCards(){const cbar=document.getElementById('cbar');cbar.innerHTML='';const maxC=Math.max(1,...CONTRACTORS.map(ctot));
   CONTRACTORS.forEach((c,i)=>{const tot=ctot(c);const rows=c.ex.map((e,ei)=>`<tr><td class="n">${e.no}${e.u?'<span class="ubadge">مُضاف</span>':''}</td><td class="n">${fmtDate(e.d)}</td><td class="n">${fmt(e.v)}</td><td><span class="taxpill ${e.t===.05?'tax5':'tax14'}">${Math.round(e.t*100)}٪</span></td><td class="n">${fmt(e.v*(1+e.t))}</td><td>${e.u&&ei===c.ex.length-1?`<button class="exbtn" data-act="edit" data-ci="${i}">✎ تعديل</button><button class="exbtn del" data-act="del" data-ci="${i}">🗑 حذف</button>`:''}</td></tr>`).join('');
     const card=document.createElement('div');card.className='ccard';
-    card.innerHTML=`<div class="chead"><span class="dot" style="background:${c.color}"></span><div><div class="cname">${c.name}</div><div class="cmeta">${en2ar(c.ex.length)} مستخلص — شامل الضريبة ${fmt(c.ex.reduce((s,e)=>s+e.v*(1+e.t),0))} ج.م</div></div>
+    card.innerHTML=`<div class="chead"><span class="dot" style="background:${c.color}"></span><div><div class="cname">${c.name}${c.u?` <button class="exbtn" data-act="ren" data-ci="${i}" title="تغيير اسم المقاول">✎ تغيير الاسم</button>`:''}</div><div class="cmeta">${en2ar(c.ex.length)} مستخلص — شامل الضريبة ${fmt(c.ex.reduce((s,e)=>s+e.v*(1+e.t),0))} ج.م</div></div>
       <div class="cval"><div class="v num">${fmt(tot)}</div><div class="p num">${(pct(tot,GRAND)*100).toFixed(1)}٪ من المنصرف</div></div><span class="caret">▾</span><div class="ctrack"><i style="width:${tot/maxC*100}%;background:${c.color}"></i></div></div>
       <div class="cbody"><table class="ex"><thead><tr><th>رقم المستخلص</th><th>التاريخ</th><th>القيمة (ج.م)</th><th>الضريبة</th><th>شامل الضريبة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    card.querySelectorAll('[data-act]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const ci=+b.dataset.ci;needAuth(()=>{if(b.dataset.act==='del')delExtract(ci);else editExtract(ci);});});
+    card.querySelectorAll('[data-act]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const ci=+b.dataset.ci;needAuth(()=>{if(b.dataset.act==='ren')renameContractor(ci);else if(b.dataset.act==='del')delExtract(ci);else editExtract(ci);});});
     card.querySelector('.chead').onclick=()=>card.classList.toggle('open');if(i===0)card.classList.add('open');cbar.appendChild(card);});}
 function finishSubRows(){const lat=new Map();MATRIX.forEach(mt=>{if(!mt||!mt.s.length)return;mt.s[mt.s.length-1].it.forEach(([ri,q,p,t])=>lat.set(ri,(lat.get(ri)||0)+(t||0)));});
   return SECTION_ITEMS.filter(g=>g.label.indexOf('التشطيبات — ')===0).map(g=>{let c=0,e=0;g.items.forEach(ri=>{const r=BOQ_ROWS[ri];c+=(r.q||0)*(r.p||0);e+=lat.get(ri)||0;});
@@ -649,6 +649,8 @@ function loadUser(){let recs=[];try{recs=JSON.parse(localStorage.getItem(LS_KEY)
   recs.forEach(rec=>{if(!rec||!rec.ex||!rec.snap)return;let ci=CONTRACTORS.findIndex(c=>c.key===rec.ck);
     if(ci<0){if(!rec.nc)return;CONTRACTORS.push({key:rec.ck,name:rec.cname,color:rec.color,next:'١',ex:[],u:1});MATRIX.push({k:rec.ck,s:[]});ci=CONTRACTORS.length-1;}
     const c=CONTRACTORS[ci];if(c.ex.some(e=>ar2en(String(e.no)).trim()===ar2en(String(rec.ex.no)).trim()))return;c.ex.push(rec.ex);MATRIX[ci].s.push(rec.snap);c.next=incNo(rec.ex.no);});}
+function renameContractor(ci){const c=CONTRACTORS[ci];if(!c||!c.u)return;const nm=(prompt('الاسم الجديد للمقاول «'+c.name+'»:',c.name)||'').trim();if(!nm||nm===c.name)return;
+  if(CONTRACTORS.some((x,j)=>j!==ci&&x.name===nm)){toast('في مقاول تاني بنفس الاسم');return;}const old=c.name;c.name=nm;saveUser();recompute();renderAll();refreshAn();if(pvC.value!=='')pvC.dispatchEvent(new Event('change'));toast('✓ تم تغيير اسم «'+old+'» إلى «'+nm+'»');}
 function refreshAn(){try{renderProgression();renderCmpChips();renderCompare();}catch(e){}}
 function takeLast(ci){const c=CONTRACTORS[ci];const e=c.ex[c.ex.length-1];if(!e||!e.u)return null;c.ex.pop();const si=MATRIX[ci].s.findIndex(x=>x.uid===e.uid);const snap=si>=0?MATRIX[ci].s.splice(si,1)[0]:null;c.next=e.no;return {e,snap,si};}
 function delExtract(ci){if(nxEdit){toast('أنهِ التعديل الجاري أو ألغِه أولاً');return;}const c=CONTRACTORS[ci];const e=c.ex[c.ex.length-1];if(!e||!e.u)return;

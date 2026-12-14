@@ -864,7 +864,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelect
 document.querySelectorAll('.subtab').forEach(t=>t.onclick=()=>{const parent=t.dataset.p;document.querySelectorAll(`.subtab[data-p="${parent}"]`).forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll(`#${parent} .subview`).forEach(x=>x.classList.remove('active'));const map={c:'sub-c',prev:'sub-prev',nx:'sub-nx',secs:'sub-secs',full:'sub-full',prog:'sub-prog',data:'sub-data',wip:'sub-wip',tax:'sub-tax',cmp:'sub-cmp'};document.getElementById(map[t.dataset.s]).classList.add('active');});
 
 /* ---------- cloud sync: Supabase (REST: PostgREST table «stores» + GoTrue auth) ---------- */
-const SB_URL='https://rltlroxfooysmgrnbcn.supabase.co',SB_KEY='sb_publishable_W07vSaFV05XYDlQ8iz6zYw_1s1EP1d0';
+const SB_URL='https://rltlroxfooysmgrnnbcn.supabase.co',SB_KEY='sb_publishable_W07vSaFV05XYDlQ8iz6zYw_1s1EP1d0';
 const CLOUD=!!(SB_URL&&SB_KEY);
 const CL_DOCS={[LS_KEY]:'extracts',[BOQ_LS]:'boq',[WIP_LS]:'wip'};const CL_KEYS=Object.keys(CL_DOCS);
 const CL_NAMES={[LS_KEY]:'المستخلصات',[BOQ_LS]:'كميات المقايسة',[WIP_LS]:'دفاتر سيفكو'};

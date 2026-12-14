@@ -9,5 +9,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -fsS "https://rltlroxfooysmgrnbcn.supabase.co/rest/v1/stores?select=id,v" \
+          curl -fsS "https://rltlroxfooysmgrnnbcn.supabase.co/rest/v1/stores?select=id,v" \
             -H "apikey: sb_publishable_W07vSaFV05XYDlQ8iz6zYw_1s1EP1d0"

@@ -373,7 +373,7 @@
     <div class="panel" style="margin-top:18px"><h3>التقرير التراكمي سنة بسنة</h3><div class="ph">القيم شامل ض.ق.م — التكاليف من «أعمال تحت التنفيذ»</div><div id="txReport"></div></div>
     <div class="panel" style="margin-top:18px"><div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap"><div style="flex:1"><h3>المعتمد حسب نوع الأعمال</h3><div class="ph" id="txChHint"></div></div>
       <div style="display:flex;gap:6px"><button class="btn" data-txm="y"></button><button class="btn" data-txm="c"></button></div></div>
-      <div style="display:flex;gap:16px;font-size:12px;color:var(--muted);margin:6px 0 12px"><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--green);vertical-align:-1px"></i> معتمد</span><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#E8B4AF;vertical-align:-1px"></i> غير معتمد</span></div>
+      <div style="height:10px"></div>
       <div id="txChart"></div></div>
   </div>
 </div></section>
@@ -946,19 +946,23 @@ function renderTax(){const ys=taxYears();const sel=document.getElementById('txYe
 let TX_CM='y';
 function renderTaxChart(){const Y=TX_YEAR,el=document.getElementById('txChart');if(!el)return;
   document.querySelectorAll('[data-txm]').forEach(b=>{const on=b.dataset.txm===TX_CM;b.textContent=b.dataset.txm==='y'?'سنة '+(Y||''):'تراكمي حتى '+(Y||'');b.style.background=on?'var(--slate)':'';b.style.color=on?'#fff':'';b.style.borderColor=on?'var(--slate)':'';});
-  document.getElementById('txChHint').textContent=TX_CM==='y'?'تكاليف قيود سنة '+Y+' شامل ض.ق.م — كل شريط = تكلفة النوع ده، والأخضر نسبة المعتمد منها':'كل التكاليف لحد سنة '+Y+' شامل ض.ق.م، والمعتمد منها لحد '+Y+' — كل شريط = تكلفة النوع ده، والأخضر نسبة المعتمد منها';
+  document.getElementById('txChHint').textContent=TX_CM==='y'?'المبالغ المعتمدة في سنة '+Y+' (شامل ض.ق.م) موزّعة حسب نوع الأعمال':'كل المبالغ المعتمدة لحد سنة '+Y+' (شامل ض.ق.م) موزّعة حسب نوع الأعمال';
   if(!Y){el.innerHTML='<div class="nx-empty">لا توجد بيانات.</div>';return;}
   const o=taxStore(),G={};wipEntries().forEach(x=>{const y=(x.d||'').slice(0,4);if(!y||(TX_CM==='y'?y!==Y:y>Y))return;
     let ap=0;Object.keys(o.a).forEach(k=>{const i=k.indexOf('|');if(k.slice(i+1)!==x.id)return;const ky=k.slice(0,i);if(TX_CM==='y'?ky===Y:ky<=Y)ap+=o.a[k];});
     const w=(x.w||'بدون نوع').trim();const g=G[w]||(G[w]={w,c:0,a:0});g.c+=tc(x);g.a+=ap;});
-  const L=Object.values(G).filter(g=>g.c>0.005||g.a>0.005).sort((a,b)=>b.c-a.c);if(!L.length){el.innerHTML='<div class="nx-empty">مفيش تكاليف.</div>';return;}
-  const mx=Math.max(...L.map(g=>Math.max(g.c,g.a)));let tc_=0,ta=0;L.forEach(g=>{tc_+=g.c;ta+=g.a;});
-  el.innerHTML=L.map(g=>{const pa=g.c?Math.min(g.a,g.c)/g.c*100:0,pr=100-pa,pct=g.c?g.a/g.c*100:0;
-    return `<div style="display:grid;grid-template-columns:minmax(120px,220px) 1fr minmax(150px,auto);gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line-2)" title="${esc(g.w)}\nالتكلفة: ${fmt2(g.c)}\nالمعتمد: ${fmt2(g.a)}\nغير المعتمد: ${fmt2(Math.max(0,g.c-g.a))}">
-      <div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.w)}</div>
-      <div style="display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--line-2)"><div style="width:${pa}%;background:var(--green)"></div><div style="width:${pr}%;background:#E8B4AF"></div></div>
-      <div style="font-family:'IBM Plex Mono';font-size:12px;white-space:nowrap"><b style="color:var(--green)">${fmt(g.a)}</b> / ${fmt(g.c)} <span style="color:var(--muted)">(${pct.toFixed(0)}٪)</span></div></div>`;}).join('')
-    +`<div style="display:grid;grid-template-columns:minmax(120px,220px) 1fr minmax(150px,auto);gap:10px;padding:8px 0 0;border-top:2px solid var(--line);font-weight:700"><div>الإجمالي</div><div></div><div style="font-family:'IBM Plex Mono';font-size:12.5px;white-space:nowrap"><span style="color:var(--green)">${fmt(ta)}</span> / ${fmt(tc_)} <span style="color:var(--muted)">(${tc_?(ta/tc_*100).toFixed(0):0}٪)</span></div></div>`;}
+  const L0=Object.values(G).filter(g=>g.a>0.005).sort((a,b)=>b.a-a.a);if(!L0.length){el.innerHTML='<div class="nx-empty">مفيش مبالغ معتمدة '+(TX_CM==='y'?'في سنة '+Y:'لحد سنة '+Y)+'.</div>';return;}
+  const tot=L0.reduce((t,g)=>t+g.a,0);let L=L0;if(L0.length>9){const rest=L0.slice(8);L=L0.slice(0,8).concat([{w:'أخرى ('+en2ar(rest.length)+' أنواع)',a:rest.reduce((t,g)=>t+g.a,0),title:rest.map(g=>g.w+': '+fmt2(g.a)).join('\n')}]);}
+  const PAL=['#1B4965','#2E7D5B','#E9A319','#5B8AA6','#C0453B','#7A5C9E','#3FA7A0','#C6871A','#93A0A6'];
+  const R=110,r=66,cx=130,cy=130;let ang=-Math.PI/2;const pt=(a,rad)=>[cx+rad*Math.cos(a),cy+rad*Math.sin(a)];
+  const segs=L.map((g,i)=>{const f=g.a/tot,a0=ang,a1=ang+f*2*Math.PI;ang=a1;const col=PAL[i%PAL.length];const tip=esc(g.w)+'\n'+fmt2(g.a)+' ('+(f*100).toFixed(1)+'٪)'+(g.title?'\n\n'+esc(g.title):'');
+    if(f>0.9999)return `<g><title>${tip}</title><circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${col}" stroke-width="${R-r}"/></g>`;
+    const big=a1-a0>Math.PI?1:0,[x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R),[x2,y2]=pt(a1,r),[x3,y3]=pt(a0,r);
+    return `<path d="M${x0},${y0} A${R},${R} 0 ${big} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${big} 0 ${x3},${y3} Z" fill="${col}" stroke="#fff" stroke-width="2"><title>${tip}</title></path>`;}).join('');
+  const svg=`<svg viewBox="0 0 260 260" width="260" height="260" style="flex:none">${segs}<text x="${cx}" y="${cy-6}" text-anchor="middle" font-size="12" fill="#6C7A83" font-family="inherit">إجمالي المعتمد</text><text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="17" font-weight="700" fill="#2E7D5B" font-family="IBM Plex Mono">${fmtM(tot)} م</text></svg>`;
+  const leg=L.map((g,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line-2)"${g.title?` title="${esc(g.title)}"`:''}><i style="width:12px;height:12px;border-radius:3px;background:${PAL[i%PAL.length]};flex:none"></i><span style="flex:1;font-size:13px;font-weight:600">${esc(g.w)}</span><span style="font-family:'IBM Plex Mono';font-size:12.5px;white-space:nowrap">${fmt(g.a)}</span><span style="font-family:'IBM Plex Mono';font-size:12px;color:var(--muted);width:52px;text-align:end">${(g.a/tot*100).toFixed(1)}٪</span></div>`).join('')
+    +`<div style="display:flex;gap:8px;padding:7px 0 0;border-top:2px solid var(--line);font-weight:700"><span style="flex:1">الإجمالي</span><span style="font-family:'IBM Plex Mono';font-size:12.5px;color:var(--green)">${fmt(tot)}</span><span style="width:52px"></span></div>`;
+  el.innerHTML=`<div style="display:flex;gap:28px;align-items:center;flex-wrap:wrap;justify-content:center">${svg}<div style="flex:1;min-width:280px;max-width:560px">${leg}</div></div>`;}
 document.querySelectorAll('[data-txm]').forEach(b=>b.addEventListener('click',()=>{TX_CM=b.dataset.txm;renderTaxChart();}));
 document.getElementById('txYear').addEventListener('change',e=>{TX_YEAR=e.target.value;TX_PICK=true;renderTax();});
 document.getElementById('txQ').addEventListener('input',renderTax);document.getElementById('txOnlyRem').addEventListener('change',renderTax);

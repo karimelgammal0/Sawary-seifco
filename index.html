@@ -950,7 +950,7 @@ document.getElementById('txXls').addEventListener('click',()=>{const Y=TX_YEAR;c
   exportExcel(t,'معتمد_ضريبيا_'+Y+'.xls','دفاتر سيفكو — أعمال معتمدة ضريبياً — سنة '+Y);});
 
 /* ---------- tabs ---------- */
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById(t.dataset.v).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById(t.dataset.v).classList.add('active');document.querySelector('footer').style.display=t.dataset.v==='ledger'?'none':'';window.scrollTo({top:0,behavior:'smooth'});});
 document.querySelectorAll('.subtab').forEach(t=>t.onclick=()=>{const parent=t.dataset.p;document.querySelectorAll(`.subtab[data-p="${parent}"]`).forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll(`#${parent} .subview`).forEach(x=>x.classList.remove('active'));const map={c:'sub-c',prev:'sub-prev',nx:'sub-nx',secs:'sub-secs',full:'sub-full',prog:'sub-prog',data:'sub-data',wip:'sub-wip',tax:'sub-tax',cmp:'sub-cmp'};document.getElementById(map[t.dataset.s]).classList.add('active');});
 
 /* ---------- cloud sync: Supabase (REST: PostgREST table «stores» + GoTrue auth) ---------- */

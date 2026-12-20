@@ -174,7 +174,7 @@
   <div class="brand"><div class="eyebrow">Sawary · 6 Towers</div>
     <h1>مشروع صواري - 6Towers</h1>
     <p>متابعة المقايسة والمستخلصات · جهاز مدينة رشيد الجديدة</p>
-    <div class="asof">آخر تحديث للبيانات: <b>١٤ ديسمبر ٢٠٢٦</b> — <span id="asofCount">٦ مقاولين</span></div>
+    <div class="asof">آخر تحديث للبيانات: <b>٢٠ ديسمبر ٢٠٢٦</b> — <span id="asofCount">٦ مقاولين</span></div>
     <div class="asof cloudbar" id="cloudBar" style="display:none"></div></div>
   <div class="ring-card"><div class="ring">
     <svg width="118" height="118" viewBox="0 0 118 118">
@@ -906,13 +906,18 @@ function txAllFull(){const Y=TX_YEAR;needAuth(()=>{const o=taxStore();if(o.c[Y])
   rs.forEach(x=>{o.a[Y+'|'+x.id]=x.before;});taxSave(o);renderTax();toast('✓ تم الاعتماد');});}
 function txFiltered(){const q=document.getElementById('txQ').value.trim(),only=document.getElementById('txOnlyRem').checked;
   return taxRows(TX_YEAR).filter(x=>(!q||(x.w||'').includes(q)||(x.s||'').includes(q)||(x.n||'').includes(q))&&(!only||x.after>0.005));}
+let TX_SORT={k:'d',dir:1};
+function txSorted(){const K=TX_SORT.k,D=TX_SORT.dir;const kv=x=>K==='c'?tc(x):K==='d'||K==='w'||K==='s'?(x[K]||''):(x[K]||0);
+  return txFiltered().sort((a,b)=>{const p=kv(a),q=kv(b);let r=typeof p==='string'?p.localeCompare(q,'ar'):p-q;if(!r)r=(a.d<b.d?-1:a.d>b.d?1:0)||(a.w||'').localeCompare(b.w||'','ar');return r*D;});}
+function txHead(Y){const K=TX_SORT.k,D=TX_SORT.dir;const cols=[['d','التاريخ',100],['w','الأعمال',0],['s','المورد / المقاول',150],['c','التكلفة شامل ض.ق.م',130],['pre','معتمد في سنين سابقة',120],['before','المتاح للاعتماد',120],['cur','المعتمد في '+Y,220],['after','المتبقي',120]];
+  return '<tr>'+cols.map(([k,l,w])=>`<th data-tk="${k}" style="cursor:pointer;user-select:none;${w?'width:'+w+'px':''}" title="اضغط للترتيب">${l} <span style="opacity:${K===k?1:.35}">${K===k?(D>0?'▲':'▼'):'⇅'}</span></th>`).join('')+'<th style="width:120px"></th></tr>';}
 function renderTax(){const ys=taxYears();const sel=document.getElementById('txYear');if(!sel)return;
   if(!TX_PICK||!TX_YEAR||!ys.includes(TX_YEAR))TX_YEAR=txFirstOpen();const o=taxStore();
   sel.innerHTML=ys.map(y=>`<option value="${y}"${y===TX_YEAR?' selected':''}>${y}${o.c[y]?' 🔒':''}</option>`).join('');
   const Y=TX_YEAR,closed=!!o.c[Y];
   document.getElementById('txState').innerHTML=Y?(closed?'<span class="ubadge" style="background:#E6F2EC;color:#2D6A4F;font-size:11px;padding:1px 8px">🔒 مقفولة</span>':'<span class="ubadge" style="background:#FFF4DB;color:#8A5A00;font-size:11px;padding:1px 8px">مفتوحة</span>'):'';
   const lk=document.getElementById('txLock');lk.textContent=closed?'🔓 فتح السنة':'🔒 قفل السنة';document.getElementById('txAll').style.display=closed?'none':'';
-  const all=Y?taxRows(Y):[];const rows=txFiltered().sort((a,b)=>(a.d<b.d?-1:a.d>b.d?1:0)||(a.w||'').localeCompare(b.w||'','ar'));
+  const all=Y?taxRows(Y):[];const rows=txSorted();
   const k1=all.filter(x=>x.yr===Y).reduce((a,x)=>a+tc(x),0),k2=all.filter(x=>x.yr<Y).reduce((a,x)=>a+x.before,0);
   const rep=taxReport(),ry=rep.find(r=>r.Y===Y)||{app:0,ca:0,rem:0};
   document.getElementById('txK1').textContent=fmt(k1);document.getElementById('txK2').textContent=fmt(k2);document.getElementById('txK3').textContent=fmt(ry.app);document.getElementById('txK4').textContent=fmt(ry.ca);document.getElementById('txK5').textContent=fmt(ry.rem);
@@ -923,8 +928,9 @@ function renderTax(){const ys=taxYears();const sel=document.getElementById('txYe
     const btns=closed?'':`<button class="exbtn" data-tf="${esc(x.id)}" title="اعتماد المتبقي بالكامل">✓ بالكامل</button>${x.cur?`<button class="exbtn del" data-tz="${esc(x.id)}" title="إلغاء الاعتماد في السنة دي">✕</button>`:''}`;
     return `<tr class="it"><td class="n">${fmtDate(x.d)}${x.yr<Y?`<div style="font-size:10.5px;color:#8A5A00">مرحّل من ${x.yr}</div>`:''}</td><td style="min-width:200px" title="${esc(x.n||'')}">${esc(x.w||'')}</td><td>${esc(x.s||'')}</td><td class="n">${fmt2(tc(x))}${x.vat?`<div style="font-size:10.5px;color:var(--muted)">منها ض.ق.م ${fmt2(x.vat)}</div>`:''}</td><td class="n">${x.pre?fmt2(x.pre):'—'}</td><td class="n">${fmt2(x.before)}</td><td class="n" style="white-space:nowrap">${inp} ${st}</td><td class="n" style="color:${x.after>0.005?'#C0453B':'#2D6A4F'}">${fmt2(x.after)}</td><td style="white-space:nowrap">${btns}</td></tr>`;}).join('')
     +`<tr class="sub"><td colspan="3">الإجمالي</td><td class="n">${fmt2(sv)}</td><td class="n">${fmt2(sp)}</td><td class="n">${fmt2(sb)}</td><td class="n">${fmt2(sc)}</td><td class="n">${fmt2(sa)}</td><td></td></tr>`;
-  document.getElementById('txArea').innerHTML=rows.length?`<div class="fbwrap"><table class="fboq" id="txTable"><thead><tr><th style="width:100px">التاريخ</th><th>الأعمال</th><th style="width:150px">المورد / المقاول</th><th style="width:130px">التكلفة شامل ض.ق.م</th><th style="width:120px">معتمد في سنين سابقة</th><th style="width:120px">المتاح للاعتماد</th><th style="width:220px">المعتمد في ${Y}</th><th style="width:120px">المتبقي</th><th style="width:120px"></th></tr></thead><tbody>${body}</tbody></table></div>`:`<div class="nx-empty">${Y?'مفيش تكاليف متاحة للاعتماد في السنة دي.':'مفيش تكاليف في «أعمال تحت التنفيذ».'}</div>`;
+  document.getElementById('txArea').innerHTML=rows.length?`<div class="fbwrap"><table class="fboq" id="txTable"><thead>${txHead(Y)}</thead><tbody>${body}</tbody></table></div>`:`<div class="nx-empty">${Y?'مفيش تكاليف متاحة للاعتماد في السنة دي.':'مفيش تكاليف في «أعمال تحت التنفيذ».'}</div>`;
   document.querySelectorAll('#txTable [data-ta]').forEach(i=>{i.onfocus=()=>{if(CLOUD&&!AUTH){i.blur();needAuth(renderTax);}};i.onchange=()=>{const t=i.value.replace(/,/g,'').trim();const n=t===''?0:parseFloat(t);if(isNaN(n)){toast('رقم غير صحيح');renderTax();return;}txSetAmt(i.dataset.ta,n);};i.onkeydown=e=>{if(e.key==='Enter')i.blur();};});
+  document.querySelectorAll('#txTable th[data-tk]').forEach(th=>th.onclick=()=>{const k=th.dataset.tk;TX_SORT=TX_SORT.k===k?{k,dir:-TX_SORT.dir}:{k,dir:['d','w','s'].includes(k)?1:-1};renderTax();});
   document.querySelectorAll('#txTable [data-tf]').forEach(b=>b.onclick=()=>txSetAmt(b.dataset.tf,1e15));
   document.querySelectorAll('#txTable [data-tz]').forEach(b=>b.onclick=()=>txSetAmt(b.dataset.tz,0));
   document.getElementById('txReport').innerHTML=rep.length?`<div class="fbwrap"><table class="fboq" id="txRep"><thead><tr><th>السنة</th><th>تكاليف السنة</th><th>المعتمد في السنة</th><th>التكاليف التراكمية</th><th>المعتمد التراكمي</th><th>المتبقي غير معتمد</th><th>نسبة الاعتماد</th><th>الحالة</th></tr></thead><tbody>`
@@ -932,7 +938,7 @@ function renderTax(){const ys=taxYears();const sel=document.getElementById('txYe
 document.getElementById('txYear').addEventListener('change',e=>{TX_YEAR=e.target.value;TX_PICK=true;renderTax();});
 document.getElementById('txQ').addEventListener('input',renderTax);document.getElementById('txOnlyRem').addEventListener('change',renderTax);
 document.getElementById('txLock').addEventListener('click',txToggleLock);document.getElementById('txAll').addEventListener('click',txAllFull);
-document.getElementById('txXls').addEventListener('click',()=>{const Y=TX_YEAR;const rows=txFiltered().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+document.getElementById('txXls').addEventListener('click',()=>{const Y=TX_YEAR;const rows=txSorted();
   const t=document.createElement('table');t.innerHTML='<thead><tr><th>التاريخ</th><th>سنة القيد</th><th>الأعمال</th><th>المورد / المقاول</th><th>التكلفة شامل ض.ق.م</th><th>معتمد في سنين سابقة</th><th>المتاح للاعتماد</th><th>المعتمد في '+Y+'</th><th>المتبقي</th></tr></thead><tbody>'
    +rows.map(x=>`<tr><td>${x.d}</td><td>${x.yr}</td><td>${esc(x.w||'')}</td><td>${esc(x.s||'')}</td><td>${fmt2(tc(x))}</td><td>${fmt2(x.pre)}</td><td>${fmt2(x.before)}</td><td>${fmt2(x.cur)}</td><td>${fmt2(x.after)}</td></tr>`).join('')
    +'<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>السنة</td><td>تكاليف السنة</td><td>المعتمد في السنة</td><td>التكاليف التراكمية</td><td>المعتمد التراكمي</td><td>المتبقي غير معتمد</td><td>الحالة</td><td></td><td></td></tr>'

@@ -360,6 +360,7 @@
       <label style="align-self:flex-end;padding-bottom:7px;font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center"><input type="checkbox" id="txOnlyRem"> المتبقي فقط</label>
       <div class="sp"></div>
       <button class="btn" id="txAll" style="align-self:flex-end">✓ اعتماد كل المعروض بالكامل</button>
+      <button class="btn" id="txNone" style="align-self:flex-end;color:#C0453B;border-color:#E8B4AF">✕ إلغاء اعتماد كل المعروض</button>
       <button class="btn" id="txLock" style="align-self:flex-end"></button>
       <button class="btn xls" id="txXls" style="align-self:flex-end">⬇ تصدير Excel</button>
     </div>
@@ -912,6 +913,9 @@ function txToggleLock(){const Y=TX_YEAR;needAuth(()=>{const o=taxStore();const y
 function txAllFull(){const Y=TX_YEAR;needAuth(()=>{const o=taxStore();if(o.c[Y])return;const rs=txFiltered().filter(x=>x.after>0.005);if(!rs.length){toast('مفيش متبقي في المعروض');return;}
   if(!confirm('اعتماد '+en2ar(rs.length)+' قيد بالكامل في سنة '+Y+' (إجمالي '+fmt2(rs.reduce((a,x)=>a+x.after,0))+')؟'))return;
   rs.forEach(x=>{o.a[Y+'|'+x.id]=x.before;});taxSave(o);renderTax();toast('✓ تم الاعتماد');});}
+function txNoneAll(){const Y=TX_YEAR;needAuth(()=>{const o=taxStore();if(o.c[Y])return;const rs=txFiltered().filter(x=>x.cur>0);if(!rs.length){toast('مفيش اعتماد في المعروض');return;}
+  if(!confirm('إلغاء اعتماد '+en2ar(rs.length)+' قيد في سنة '+Y+' (إجمالي '+fmt2(rs.reduce((a,x)=>a+x.cur,0))+')؟'))return;
+  rs.forEach(x=>{delete o.a[Y+'|'+x.id];});taxSave(o);renderTax();toast('✕ تم إلغاء الاعتماد');});}
 function txFiltered(){const q=document.getElementById('txQ').value.trim(),only=document.getElementById('txOnlyRem').checked;
   const m=qMatcher(q,false);return taxRows(TX_YEAR).filter(x=>m(x)&&(!only||x.after>0.005));}
 let TX_SORT={k:'d',dir:1};
@@ -924,7 +928,7 @@ function renderTax(){const ys=taxYears();const sel=document.getElementById('txYe
   sel.innerHTML=ys.map(y=>`<option value="${y}"${y===TX_YEAR?' selected':''}>${y}${o.c[y]?' 🔒':''}</option>`).join('');
   const Y=TX_YEAR,closed=!!o.c[Y];
   document.getElementById('txState').innerHTML=Y?(closed?'<span class="ubadge" style="background:#E6F2EC;color:#2D6A4F;font-size:11px;padding:1px 8px">🔒 مقفولة</span>':'<span class="ubadge" style="background:#FFF4DB;color:#8A5A00;font-size:11px;padding:1px 8px">مفتوحة</span>'):'';
-  const lk=document.getElementById('txLock');lk.textContent=closed?'🔓 فتح السنة':'🔒 قفل السنة';document.getElementById('txAll').style.display=closed?'none':'';
+  const lk=document.getElementById('txLock');lk.textContent=closed?'🔓 فتح السنة':'🔒 قفل السنة';document.getElementById('txAll').style.display=closed?'none':'';document.getElementById('txNone').style.display=closed?'none':'';
   const all=Y?taxRows(Y):[];const rows=txSorted();
   const k1=all.filter(x=>x.yr===Y).reduce((a,x)=>a+tc(x),0),k5=all.filter(x=>x.yr===Y).reduce((a,x)=>a+Math.max(0,x.after),0);
   const rep=taxReport(),ry=rep.find(r=>r.Y===Y)||{app:0,ca:0,rem:0};
@@ -966,7 +970,7 @@ function renderTaxChart(){const Y=TX_YEAR,el=document.getElementById('txChart');
 document.querySelectorAll('[data-txm]').forEach(b=>b.addEventListener('click',()=>{TX_CM=b.dataset.txm;renderTaxChart();}));
 document.getElementById('txYear').addEventListener('change',e=>{TX_YEAR=e.target.value;TX_PICK=true;renderTax();});
 document.getElementById('txQ').addEventListener('input',renderTax);document.getElementById('txOnlyRem').addEventListener('change',renderTax);
-document.getElementById('txLock').addEventListener('click',txToggleLock);document.getElementById('txAll').addEventListener('click',txAllFull);
+document.getElementById('txLock').addEventListener('click',txToggleLock);document.getElementById('txAll').addEventListener('click',txAllFull);document.getElementById('txNone').addEventListener('click',txNoneAll);
 document.getElementById('txXls').addEventListener('click',()=>{const Y=TX_YEAR;const rows=txSorted();
   const t=document.createElement('table');t.innerHTML='<thead><tr><th>التاريخ</th><th>سنة القيد</th><th>الأعمال</th><th>المورد / المقاول</th><th>التكلفة شامل ض.ق.م</th><th>معتمد في سنين سابقة</th><th>المتاح للاعتماد</th><th>المعتمد في '+Y+'</th><th>المتبقي</th></tr></thead><tbody>'
    +rows.map(x=>`<tr><td>${x.d}</td><td>${x.yr}</td><td>${esc(x.w||'')}</td><td>${esc(x.s||'')}</td><td>${fmt2(tc(x))}</td><td>${fmt2(x.pre)}</td><td>${fmt2(x.before)}</td><td>${fmt2(x.cur)}</td><td>${fmt2(x.after)}</td></tr>`).join('')

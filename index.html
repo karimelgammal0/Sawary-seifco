@@ -105,9 +105,9 @@
   table.fboq thead th{position:sticky;top:0;z-index:2;background:var(--slate);color:#fff;font-weight:600;font-size:12px;padding:11px 12px;text-align:start;white-space:nowrap}
   table.fboq td{padding:8px 12px;border-top:1px solid var(--line-2);vertical-align:top}
   table.fboq td.n{font-family:'IBM Plex Mono';text-align:start;white-space:nowrap}
-  tr.h0 td{background:var(--ink);color:#fff;font-weight:700;font-size:13.5px;position:sticky;top:37px}
-  tr.h1 td{background:#E7EEF2;font-weight:700;color:var(--slate)}
-  tr.h2 td{background:var(--card2);font-weight:600;color:var(--ink)}
+  tr.h0 td{background:#12305A;color:#fff;font-weight:700;font-size:13.5px;position:sticky;top:37px}
+  tr.h1 td{background:#CFDFEE;font-weight:600;color:#12305A;border-top-color:#B9CEE1}
+  #fboqBody tr.it td{background:#F4F8FC}#fboqBody tr.it:hover td{background:#E6EFF7}
   tr.sub td{background:#FDF6E7;font-weight:700;color:var(--amber-d);border-top:1px solid #F0DCB0}
   tr.it:hover td{background:#F1F5F1}
   .idesc{max-width:560px;line-height:1.45}.badge-it{font-size:10px;color:var(--muted-2)}
@@ -433,7 +433,9 @@ const SECTION_ITEMS=[];const itemSectionLabel={};
     }else{const label=cleanLabel(r.d);const items=[];for(let k=startRow;k<ri;k++){if(BOQ_ROWS[k].it)items.push(k);}
       if(items.length){SECTION_ITEMS.push({label,items});items.forEach(x=>itemSectionLabel[x]=label);}}
     startRow=ri+1;});})();
-function rowClass(r){if(r.sub)return'sub';if(r.it)return'it';const d=r.dep;return d<=0?'h0':d===1?'h1':'h2';}
+/* h0 = main works title (first row of a section, or «الباب …»), h1 = any heading under it */
+const MAIN_HEADS=new Set(BOQ_ROWS.filter((r,ri)=>!r.sub&&!r.it&&(ri===0||BOQ_ROWS[ri-1].sub||/^الباب/.test(r.d))));
+function rowClass(r){if(r.sub)return'sub';if(r.it)return'it';return MAIN_HEADS.has(r)?'h0':'h1';}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3200);}
 
 /* ---------- renderers ---------- */

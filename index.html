@@ -1252,7 +1252,7 @@ function resyncAll(){if(nxEdit)return false;
 let CL_SYNCING=false;
 async function clSync(){if(!CLOUD||CL_SYNCING)return;CL_SYNCING=true;
   try{PEND.forEach(k=>{if(!INF[k]&&AUTH&&CL_READY)clPush(k);});if(nxEdit&&CL_READY)return;
-    const ch=await clPull();const firstOk=!CL_READY;CL_READY=true;CL_ERR=false;if(ch&&resyncAll()&&!firstOk)toast('🔄 اتحدثت البيانات من جهاز تاني');}
+    const ch=await clPull();const firstOk=!CL_READY;CL_READY=true;CL_ERR=false;pvSeed();if(ch&&resyncAll()&&!firstOk)toast('🔄 اتحدثت البيانات من جهاز تاني');}
   catch(e){console.error('cloud pull',e);CL_ERR=true;}finally{CL_SYNCING=false;cloudUI();}}
 /* ---- move data saved on this device (before the cloud) into the shared store ---- */
 function legacyKeys(){return CL_KEYS.filter(k=>lsGet(LEG+k));}
@@ -1291,7 +1291,7 @@ function cloudInit(){if(!CLOUD)return;cloudUI();clSync();setInterval(()=>{if(doc
    public page: the contract text itself is the row «tpl» (made by contracts/make_template.py in the project files).
    Rows: contractors {id:{…}}, contracts {id:{cid,date,works,months,rows:[{h:1,a,d}|{id,a,d,u,q,p}]}}. */
 const PV_URL=SB_URL+'/rest/v1/private_stores';
-const PV={state:'out',v:{},contractors:{},contracts:{},tpl:null};/* state: out | load | ready | setup | err */
+const PV={state:'out',v:{},contractors:{},contracts:{},meta:{},tpl:null};/* state: out | load | ready | setup | err */
 const $id=i=>document.getElementById(i);
 const escA=s=>esc(String(s==null?'':s)).replace(/"/g,'&quot;');
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1306,11 +1306,19 @@ async function unpackTpl(s){const b=Uint8Array.from(atob(s.replace(/^gz:/,'')),c
   return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());}
 let PV_BUSY=false;
 async function pvLoad(){if(!CLOUD||!AUTH||PV_BUSY)return;PV_BUSY=true;const who=AUTH.email;if(PV.state!=='ready'){PV.state='load';pvUI();}
-  try{const {j}=await pvReq('?select=id,data,v&id=in.(contractors,contracts'+(PV.tpl?'':',tpl')+')');if(!AUTH||AUTH.email!==who)return;
-    const g=id=>j.find(x=>x.id===id);['contractors','contracts'].forEach(k=>{const x=g(k);PV[k]=x?jp(x.data,{}):{};PV.v[k]=x?+x.v:null;});
+  try{const {j}=await pvReq('?select=id,data,v&id=in.(contractors,contracts,meta'+(PV.tpl?'':',tpl')+')');if(!AUTH||AUTH.email!==who)return;
+    const g=id=>j.find(x=>x.id===id);['contractors','contracts','meta'].forEach(k=>{const x=g(k);PV[k]=x?jp(x.data,{}):{};PV.v[k]=x?+x.v:null;});
     if(!PV.tpl){const t=g('tpl');if(!t)throw new PvSetup();const files=await unpackTpl(t.data);if(!AUTH)return;PV.tpl=files;}PV.state='ready';}
   catch(e){if(!AUTH)return;console.error('private load',e);if(e instanceof PvSetup)PV.state='setup';else if(PV.state!=='ready')PV.state='err';}
-  finally{PV_BUSY=false;pvUI();}}
+  finally{PV_BUSY=false;pvUI();}pvSeed();}
+/* every contractor that has extracts gets a record here once (name only, the user fills in the rest). One record per company:
+   «سيف — العقد القديم» and «سيف — العقد الجديد» are both «سيف». meta.seeded remembers them, so a renamed or deleted one is not added again. */
+let PV_SEED=false;
+async function pvSeed(){if(PV.state!=='ready'||!CL_READY||PV_SEED)return;const done=PV.meta.seeded||{};const N={};
+  CONTRACTORS.forEach(c=>{if(!c.ex.length)return;const n=c.name.split(' — ')[0].trim(),k=arNorm(n);if(k&&!done[k])N[k]=n;});const ks=Object.keys(N);if(!ks.length)return;PV_SEED=true;
+  try{let add=[];await pvSave('contractors',o=>{add=[];const have=Object.values(o).map(c=>' '+arNorm(c.name)+' ');ks.forEach(k=>{const id='ex_'+k.replace(/ /g,'_');if(o[id]||have.some(h=>h.includes(' '+k+' ')))return;o[id]={id,name:N[k],at:new Date().toISOString()};add.push(N[k]);});return add.length?undefined:false;});
+    await pvSave('meta',o=>{o.seeded=o.seeded||{};ks.forEach(k=>o.seeded[k]=1);});if(add.length)toast('✓ اتضاف '+en2ar(add.length)+' من مقاولي المستخلصات');}
+  catch(e){console.error('seed',e);}finally{PV_SEED=false;}}
 /* re-read, change, write if nobody wrote in between, else again */
 async function pvSave(k,change){for(let n=0;n<5;n++){
     const {j}=await pvReq('?select=data,v&id=eq.'+k);const cur=j[0],o=cur?jp(cur.data,{}):{};if(change(o)===false)return false;
@@ -1324,7 +1332,7 @@ async function pvPut(k,rec,was){let asked=false;return pvSave(k,o=>{const now=o[
     o[rec.id]=rec;});}
 async function pvTry(btn,fn){if(btn.disabled)return;btn.disabled=true;try{return await fn();}catch(e){console.error('private save',e);toast(AUTH?'⚠ متحفظش، راجع الاتصال وجرّب تاني':'⚠ متحفظش، سجّل الدخول وجرّب تاني');return false;}finally{btn.disabled=false;}}
 function pvAuthChanged(){if(AUTH){pvLoad();return;}
-  Object.assign(PV,{state:'out',v:{},contractors:{},contracts:{},tpl:null});SC_CUR=null;CT=null;AX=null;$id('ax').style.display='none';$id('scForm').style.display=$id('ctForm').style.display='none';$id('scForm').innerHTML=$id('axBody').innerHTML='';
+  Object.assign(PV,{state:'out',v:{},contractors:{},contracts:{},meta:{},tpl:null});SC_CUR=null;CT=null;AX=null;$id('ax').style.display='none';$id('scForm').style.display=$id('ctForm').style.display='none';$id('scForm').innerHTML=$id('axBody').innerHTML='';
   ['ctW','ctM'].forEach(i=>$id(i).value='');$id('ctInfo').innerHTML='';pvUI();}
 function pvUI(){const ok=PV.state==='ready';document.querySelectorAll('#settings .stbody').forEach(x=>x.style.display=ok?'':'none');
   const M={out:['🔐 بيانات المقاولين والعقود سرية، سجّل الدخول علشان تشوفها','دخول'],load:['⏳ بيحمّل البيانات…'],setup:['قاعدة البيانات ناقصها خطوة واحدة: شغّل ملف contracts-setup.sql في Supabase (SQL Editor)، وبعدها اضغط «جرّب تاني»','جرّب تاني'],err:['⚠ مفيش اتصال بقاعدة البيانات','جرّب تاني']}[CLOUD?PV.state:'setup'];

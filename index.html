@@ -417,6 +417,7 @@
         <div class="fld"><label>المقاول *</label><select id="ctC"></select></div>
         <div class="fld"><label>تاريخ العقد (سنة / شهر / يوم)</label><div class="dparts" id="ctDate"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD"></div></div>
         <div class="fld"><label>مدة العقد (بالشهور)</label><input class="inp" id="ctM" inputmode="numeric"></div>
+        <div class="fld wide"><label>المستخلصات الموجودة اللي على العقد ده</label><select id="ctE"></select></div>
         <div class="fld wide"><label>الأعمال اللي هينفذها</label><input class="inp" id="ctW" placeholder="مثال: أعمال توريد وتركيب التكييف"></div>
       </div>
       <div id="ctInfo"></div>
@@ -434,7 +435,8 @@
     <div class="nx-summary" style="margin:0"><div class="s"><div class="l">البنود المختارة</div><div class="v" id="axN">0</div></div><div class="s"><div class="l">إجمالي المقايسة (ج.م)</div><div class="v" id="axT">0</div></div></div></div>
   <div class="ctrls" style="margin:12px 0"><div class="search">🔎<input id="axQ" placeholder="ابحث برقم البند أو الوصف…"></div><select id="axSec"></select>
     <label class="chk"><input type="checkbox" id="axOnly"> المختار فقط</label></div>
-  <div class="fbwrap axwrap"><table class="fboq"><thead><tr><th style="width:44px"></th><th style="width:70px">رقم البند</th><th>البند</th><th style="width:60px">الوحدة</th><th style="width:110px">كمية المقايسة</th><th style="width:120px">كمية العقد</th><th style="width:120px">فئة العقد</th><th style="width:120px">الإجمالي</th></tr></thead><tbody id="axBody"></tbody></table></div>
+  <div class="ctrls" style="margin:0 0 12px"><label class="chk"><input type="checkbox" id="axEx"> <span id="axExL"></span></label><label class="advf" id="axExW">كميتها من <select id="axExQ" style="min-width:0"><option value="boq">المقايسة</option><option value="ex">المنفذ في المستخلصات</option></select></label></div>
+  <div class="fbwrap axwrap"><table class="fboq"><thead><tr><th style="width:44px"></th><th style="width:70px">رقم البند</th><th>البند</th><th style="width:60px">الوحدة</th><th style="width:110px">كمية المقايسة</th><th style="width:120px">كمية العقد</th><th style="width:120px">الفئة</th><th style="width:120px">الإجمالي</th></tr></thead><tbody id="axBody"></tbody></table></div>
   <div class="ctrls" style="margin:12px 0 0"><button class="btn xls" id="axXls">⬇ تصدير Excel</button><button class="btn" id="axClear">مسح الاختيار</button><span class="sp"></span><button class="btn" id="axCancel">إلغاء</button><button class="btn primary" id="axSave">✓ حفظ الملحقات</button></div>
 </div></div>
 
@@ -729,7 +731,7 @@ function refUI(){[['pvRef',pvC.value,pvC.value===''?null:prevCumMap(+pvC.value)]
     if(val)h+=`<span>قيمة العقد: <b>${fmt(val)}</b></span><span>المتبقي من العقد: <b style="${val-ex<-.5?'color:var(--red)':''}">${fmt(val-ex)}</b> (${(ex/val*100).toFixed(1)}٪ منفذ)</span>`;
     if(c&&PV.state==='ready'){const co=coOf(c),L=freeCts(co);if(ct)L.unshift(ct);h+=`<span>العقد المرجعي: <select data-lk>${optH('',L.length?'— من غير ربط —':'— مفيش عقد محفوظ للمقاول —')}${L.map(x=>optH(x.id,ctLab(x)+(x.date?' — '+fmtDate(x.date):''))).join('')}</select></span>`;}
     if(ct&&!val)h+='<span class="w">العقد ده لسه مفيهوش ملحقات، فالحساب ماشي على المقايسة الكاملة.</span>';
-    if(ct&&val&&c){const K=ctItems(ct);let d=0;prevCumMap(+raw).forEach((v,ri)=>{const k=K&&typeof ri==='number'&&K.get(ri);if(k&&v[0]*v[1]&&!near(itRate(+raw,ri,v),k.p,1e-4*Math.max(1,k.p)))d++;});if(d)h+=`<span class="w">${en2ar(d)} بند فئته في العقد غير اللي اتحاسب بيها قبل كده، وهيكمّل بالفئة القديمة.</span>`;}
+    if(ct&&val&&c){const K=ctItems(ct);let d=0;prevCumMap(+raw).forEach((v,ri)=>{const k=K&&typeof ri==='number'&&K.get(ri);if(k&&v[0]*v[1]&&!near(itRate(+raw,ri,v),k.p,1e-4*Math.max(1,k.p)))d++;});if(d)h+=`<span class="w">${en2ar(d)} بند فئته في المقايسة غير اللي اتحاسب بيها قبل كده، وهيكمّل بالفئة القديمة.</span>`;}
     box.innerHTML=`<div class="ctref">${h}</div>`;const s=box.querySelector('[data-lk]');if(s){s.value=ct?ct.id:'';s.onchange=async()=>{const v=s.value;if(v&&!ctItems(PV.contracts[v]))toast('العقد ده لسه مفيهوش ملحقات');if(!await linkSet(c.key,v||null))s.value=ct?ct.id:'';};}});}
 async function linkSet(key,id){try{await pvSave('meta',o=>{o.links=o.links||{};Object.keys(o.links).forEach(k=>{if(id&&o.links[k]===id)delete o.links[k];});if(id)o.links[key]=id;else delete o.links[key];});toast(id?'✓ اتربط العقد بالمستخلصات':'✓ اتفك ربط العقد');return true;}
   catch(e){console.error('link',e);toast('⚠ ربط العقد متحفظش، اربطه تاني من «العقد المرجعي»');return false;}}
@@ -1407,7 +1409,7 @@ async function unpackTpl(s){const b=Uint8Array.from(atob(s.replace(/^gz:/,'')),c
 let PV_BUSY=false;
 async function pvLoad(){if(!CLOUD||!AUTH||PV_BUSY)return;PV_BUSY=true;const who=AUTH.email;if(PV.state!=='ready'){PV.state='load';pvUI();}
   try{const {j}=await pvReq('?select=id,data,v&id=in.(contractors,contracts,meta'+(PV.tpl?'':',tpl')+')');if(!AUTH||AUTH.email!==who)return;
-    const g=id=>j.find(x=>x.id===id);['contractors','contracts','meta'].forEach(k=>{const x=g(k);PV[k]=x?jp(x.data,{}):{};PV.v[k]=x?+x.v:null;});
+    const g=id=>j.find(x=>x.id===id);['contractors','contracts','meta'].forEach(k=>{const x=g(k);PV[k]=x?jp(x.data,{}):{};PV.v[k]=x?+x.v:null;});ctRates(PV.contracts);
     if(!PV.tpl){const t=g('tpl');if(!t)throw new PvSetup();const files=await unpackTpl(t.data);if(!AUTH)return;PV.tpl=files;}PV.state='ready';}
   catch(e){if(!AUTH)return;console.error('private load',e);if(e instanceof PvSetup)PV.state='setup';else if(PV.state!=='ready')PV.state='err';}
   finally{PV_BUSY=false;pvUI();}pvSeed();}
@@ -1421,11 +1423,13 @@ async function pvSeed(){if(PV.state!=='ready'||!CL_READY||PV_SEED)return;const d
   catch(e){console.error('seed',e);}finally{PV_SEED=false;}}
 /* re-read, change, write if nobody wrote in between, else again */
 async function pvSave(k,change){for(let n=0;n<5;n++){
-    const {j}=await pvReq('?select=data,v&id=eq.'+k);const cur=j[0],o=cur?jp(cur.data,{}):{};if(change(o)===false)return false;
+    const {j}=await pvReq('?select=data,v&id=eq.'+k);const cur=j[0],o=cur?jp(cur.data,{}):{};if(change(o)===false)return false;if(k==='contracts')ctRates(o);
     const body={data:JSON.stringify(o),v:cur?+cur.v+1:1,by:AUTH.email||'',updated_at:new Date().toISOString()};
     const r=cur?await pvReq('?id=eq.'+k+'&v=eq.'+cur.v,{method:'PATCH',body:JSON.stringify(body)}):await pvReq('',{method:'POST',body:JSON.stringify(Object.assign({id:k},body))});
     if(r.st!==409&&Array.isArray(r.j)&&r.j.length){PV[k]=o;PV.v[k]=body.v;pvUI();return true;}}
   throw new Error('retries');}
+/* the contract's rate is always the BOQ's (user's rule, 2026-12-23); only an item no longer in the BOQ keeps its own */
+function ctRates(o){Object.values(o).forEach(c=>(c.rows||[]).forEach(r=>{const b=!r.h&&BOQ_ROWS[ID_ROW.get(r.id)];if(b&&b.p!=null)r.p=b.p;}));return o;}
 /* one record; asks first if another device changed or deleted it since it was opened */
 async function pvPut(k,rec,was){let asked=false;return pvSave(k,o=>{const now=o[rec.id];
     if(was&&!asked&&(!now||now.at!==was)){asked=true;if(!confirm(now?'البيانات دي اتعدّلت من جهاز تاني بعد ما فتحتها. تحفظ نسختك مكانها؟':'السجل ده اتمسح من جهاز تاني. تحفظه من جديد؟'))return false;}
@@ -1475,7 +1479,11 @@ let CT=null;/* open contract: {id,was,rows,t0} */
 const rowsTot=rows=>(rows||[]).reduce((s,r)=>s+(r.h?0:r2(r.q*r.p)),0);
 const rowsN=rows=>(rows||[]).filter(r=>!r.h).length;
 function ctOptions(v){$id('ctC').innerHTML='<option value="">— اختر المقاول —</option>'+Object.values(PV.contractors).sort(byName).map(c=>`<option value="${escA(c.id)}">${escA(c.name)}</option>`).join('');$id('ctC').value=v||'';}
-function renderCT(){if(CT)ctOptions($id('ctC').value);
+/* extracts of the chosen contractor that this contract can take: one set of extracts belongs to one contract */
+function ctExOpts(v){const r=PV.contractors[$id('ctC').value],E=r?entsOf(r):[],L=ctLinks(),me=CT&&CT.id;
+  $id('ctE').innerHTML=optH('',!r?'— اختار المقاول الأول —':E.length?'— من غير ربط —':'— المقاول ده لسه ملوش مستخلصات —')+E.map(c=>{const o=PV.contracts[L[c.key]],t=o&&o.id!==me;return `<option value="${escA(c.key)}"${t?' disabled':''}>${escA(labOf(c))} — ${en2ar(c.ex.length)} مستخلص — ${fmt(ctot(c))} ج.م${t?' (مربوط بعقد '+escA(ctLab(o))+')':''}</option>`;}).join('');
+  $id('ctE').value=v||'';if($id('ctE').selectedIndex<0)$id('ctE').value='';}
+function renderCT(){if(CT){const v=$id('ctE').value;ctOptions($id('ctC').value);ctExOpts(v);}
   const F=$id('ctF'),all=Object.values(PV.contracts),fv=F.value,cn=id=>all.filter(x=>x.cid===id).length;
   F.innerHTML=`<option value="">كل المقاولين (${en2ar(all.length)})</option>`+Object.values(PV.contractors).filter(c=>cn(c.id)).sort(byName).map(c=>`<option value="${escA(c.id)}">${escA(c.name)} (${en2ar(cn(c.id))})</option>`).join('');F.value=fv;if(F.selectedIndex<0)F.value='';
   const L=all.filter(c=>!F.value||c.cid===F.value).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.at).localeCompare(String(a.at)));
@@ -1483,12 +1491,12 @@ function renderCT(){if(CT)ctOptions($id('ctC').value);
     <td style="white-space:nowrap">${[['edit','✎ فتح'],['ax','📎 ملحقات العقد'],['nx','＋ مستخلص'],['view','👁 معاينة'],['word','⬇ Word']].map(([a,l])=>`<button class="exbtn" data-ct="${a}" data-id="${escA(c.id)}">${l}</button>`).join('')}<button class="exbtn del" data-ct="del" data-id="${escA(c.id)}">🗑 حذف</button></td></tr>`).join('')}${L.length>1?`<tr class="sub"><td colspan="5">إجمالي ${en2ar(L.length)} عقود</td><td class="n">${fmt2(L.reduce((s,c)=>s+rowsTot(c.rows),0))}</td><td></td><td></td></tr>`:''}</tbody></table></div>`;
   $id('ctList').querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{const c=PV.contracts[b.dataset.id],a=b.dataset.ct;if(!c)return;
     if(a==='edit')ctOpen(c.id);else if(a==='ax'){if((CT&&CT.id===c.id)||ctOpen(c.id))axOpen();}else if(a==='nx')nxFromCt(c);else if(a==='view')ctPreview(c);else if(a==='word')ctWord(c);else ctDel(c,b);});}
-const ctRead=()=>({cid:$id('ctC').value,date:dpVal('ctDate'),works:$id('ctW').value.trim(),months:ar2en($id('ctM').value).trim(),rows:CT.rows});
+const ctRead=()=>({cid:$id('ctC').value,ek:$id('ctE').value,date:dpVal('ctDate'),works:$id('ctW').value.trim(),months:ar2en($id('ctM').value).trim(),rows:CT.rows});
 const ctDirty=()=>!!CT&&JSON.stringify(ctRead())!==CT.t0;
 function ctDateSet(v){const p=(v||'').split('-');['y','m','d'].forEach((k,i)=>$id('ctDate').querySelector(`[data-dp=${k}]`).value=p[i]||'');}
 function ctOpen(id,cid){if(ctDirty()&&!confirm('العقد المفتوح فيه تعديلات متحفظتش. تكمّل من غير حفظ؟'))return false;const n=new Date();
   const c=id?PV.contracts[id]:{cid:cid||'',date:[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-'),works:'',months:'',rows:[]};if(!c)return false;
-  CT={id:id||null,was:c.at||null,rows:c.rows||[]};ctOptions(c.cid);ctDateSet(c.date);$id('ctW').value=c.works||'';$id('ctM').value=c.months||'';$id('ctTitle').textContent=id?'تعديل عقد':'عقد جديد';
+  CT={id:id||null,was:c.at||null,rows:c.rows||[]};ctOptions(c.cid);ctExOpts(id?linkedKey(id):'');ctDateSet(c.date);$id('ctW').value=c.works||'';$id('ctM').value=c.months||'';$id('ctTitle').textContent=id?'تعديل عقد':'عقد جديد';
   CT.t0=JSON.stringify(ctRead());$id('ctForm').style.display='';ctInfo();$id('ctForm').scrollIntoView({block:'center'});return true;}
 function ctClose(){CT=null;$id('ctForm').style.display='none';}
 function ctInfo(){if(!CT)return;const c=PV.contractors[$id('ctC').value],n=rowsN(CT.rows),t=rowsTot(CT.rows);
@@ -1500,12 +1508,14 @@ function ctValid(){const o=ctRead();if(!o.cid){toast('اختار المقاول 
   if(!o.date&&[...$id('ctDate').querySelectorAll('input')].some(i=>i.value.trim())){toast('تاريخ العقد مش مظبوط');return null;}
   if(o.months&&!/^\d+(\.\d+)?$/.test(o.months)){toast('اكتب مدة العقد بالأرقام');$id('ctM').focus();return null;}return o;}
 async function ctSave(btn){const o=ctValid();if(!o)return false;const me=CT,id=CT.id||newId(),at=new Date().toISOString();
-  const ok=await pvTry(btn,()=>pvPut('contracts',Object.assign({id,at,by:AUTH?AUTH.email:''},o),me.was));
-  if(ok&&CT===me){CT.id=id;CT.was=at;CT.t0=JSON.stringify(o);$id('ctTitle').textContent='تعديل عقد';ctInfo();}if(ok)toast('✓ اتحفظ العقد');return ok;}
+  const ek=o.ek||null,rec=Object.assign({id,at,by:AUTH?AUTH.email:''},o);delete rec.ek;let ok=await pvTry(btn,()=>pvPut('contracts',rec,me.was));
+  if(ok&&CT===me){CT.id=id;CT.was=at;}
+  if(ok){const cur=linkedKey(id);if(ek!==cur&&!await linkSet(ek||cur,ek?id:null))return false;}
+  if(ok&&CT===me){CT.t0=JSON.stringify(o);$id('ctTitle').textContent='تعديل عقد';ctInfo();}if(ok)toast('✓ اتحفظ العقد');return ok;}
 async function ctDel(c,b){if(linkedKey(c.id)){toast('العقد ده مربوط بمستخلصات. فك الربط من «مستخلصات سابقة» الأول');return;}if(!confirm('حذف عقد «'+((PV.contractors[c.cid]||{}).name||'')+'»'+(c.works?' ('+c.works+')':'')+'؟ مش هينفع يرجع.'))return;
   const ok=await pvTry(b,()=>pvSave('contracts',o=>{delete o[c.id];}));if(ok){if(CT&&CT.id===c.id)ctClose();toast('🗑 اتحذف العقد');}}
 $id('ctF').addEventListener('change',renderCT);$id('ctNew').onclick=()=>ctOpen(null,$id('ctF').value);$id('ctClose').onclick=()=>{if(ctDirty()&&!confirm('تقفل العقد من غير حفظ التعديلات؟'))return;ctClose();};
-$id('ctSave').onclick=()=>ctSave($id('ctSave'));$id('ctC').addEventListener('change',ctInfo);$id('ctAnnex').onclick=()=>axOpen();
+$id('ctSave').onclick=()=>ctSave($id('ctSave'));$id('ctC').addEventListener('change',()=>{ctExOpts('');ctInfo();});$id('ctE').addEventListener('change',ctInfo);$id('ctAnnex').onclick=()=>axOpen();
 $id('ctView').onclick=()=>{const o=ctValid();if(o)ctPreview(o);};$id('ctWord').onclick=()=>{const o=ctValid();if(o)ctWord(o);};
 window.addEventListener('beforeunload',e=>{if(ctDirty()||scDirty()||AX){e.preventDefault();e.returnValue='';}});
 
@@ -1518,37 +1528,46 @@ const n4=n=>n==null?'':String(+(+n).toFixed(4));
 function axOpen(){if(!CT)return;if(!$id('ctC').value){toast('اختار المقاول الأول');$id('ctC').focus();return;}
   AX=new Map();CT.rows.forEach(r=>{if(!r.h)AX.set(r.id,{q:n4(r.q),p:n4(r.p)});});
   const old=CT.rows.filter(r=>!r.h&&ID_ROW.has(r.id)&&(r.a!==(BOQ_ROWS[ID_ROW.get(r.id)].a||'')||r.d!==boqFull(ID_ROW.get(r.id)))).length;
-  $id('axSub').textContent=(PV.contractors[$id('ctC').value]||{}).name+(old?` · ${en2ar(old)} بند رقمه أو وصفه اتغيّر في المقايسة بعد حفظ العقد، والحفظ هنا هيحدّثه`:' · علّم على البنود، وعدّل الكمية أو الفئة لو مختلفة عن المقايسة');
+  $id('axSub').textContent=(PV.contractors[$id('ctC').value]||{}).name+(old?` · ${en2ar(old)} بند رقمه أو وصفه اتغيّر في المقايسة بعد حفظ العقد، والحفظ هنا هيحدّثه`:' · علّم على البنود، وعدّل الكمية لو مختلفة. الفئة هي فئة المقايسة');
   $id('axSec').innerHTML='<option value="">كل الأبواب</option>'+SECTIONS.map((s,i)=>`<option value="${i}">${s.n}</option>`).join('');
-  $id('axQ').value='';$id('axOnly').checked=AX.size>0;$id('ax').style.display='';document.body.style.overflow='hidden';axRender();}
+  axLoadEx();$id('axExQ').value='boq';$id('axQ').value='';$id('axOnly').checked=AX.size>0;$id('ax').style.display='';document.body.style.overflow='hidden';axRender();}
 function axClose(){AX=null;$id('ax').style.display='none';document.body.style.overflow='';$id('axBody').innerHTML='';}
 const axSnap=()=>JSON.stringify([...AX].sort((a,b)=>a[0]-b[0]).map(([k,v])=>[k,numV(v.q),numV(v.p)]));
 const axDirty=()=>axSnap()!==JSON.stringify(CT.rows.filter(r=>!r.h).sort((a,b)=>a.id-b.id).map(r=>[r.id,+n4(r.q),+n4(r.p)]));
 function axUnder(ri){const out=[],m=MAIN_HEADS.has(BOQ_ROWS[ri]);for(let k=ri+1;k<BOQ_ROWS.length;k++){const r=BOQ_ROWS[k];if(r.sub||(!r.it&&(MAIN_HEADS.has(r)||(!m&&r.dep<=BOQ_ROWS[ri].dep))))break;if(r.it)out.push(k);}return out;}
+/* items billed in the extracts tied to the open contract: row -> executed quantity */
+let AX_EX=new Map();
+function axLoadEx(){const ci=CONTRACTORS.findIndex(c=>c.key===$id('ctE').value);AX_EX=new Map();if(ci>=0)prevCumMap(ci).forEach((v,ri)=>{if(typeof ri==='number'&&BOQ_ROWS[ri].it&&v[0]>1e-9)AX_EX.set(ri,v[0]);});
+  const n=AX_EX.size;$id('axEx').disabled=!n;$id('axExW').style.display=n?'':'none';$id('axExL').textContent=n?`اختيار بنود المستخلصات (${en2ar(n)} بند من «${labOf(CONTRACTORS[ci])}»)`:'اختيار بنود المستخلصات (اربط العقد بالمستخلصات الأول من نموذج العقد)';}
+const axExDef=ri=>{const d=axDef(ri);if($id('axExQ').value==='ex'||BOQ_ROWS[ri].q==null)d.q=n4(AX_EX.get(ri));return d;};
+$id('axEx').addEventListener('change',e=>{const on=e.target.checked;AX_EX.forEach((q,ri)=>{const id=ROW_ID[ri];if(!on)AX.delete(id);else if(!AX.has(id))AX.set(id,axExDef(ri));});if(on){$id('axOnly').checked=true;$id('axQ').value='';$id('axSec').value='';}axRender();});
+$id('axExQ').addEventListener('change',()=>{AX_EX.forEach((q,ri)=>{const id=ROW_ID[ri];if(AX.has(id))AX.set(id,axExDef(ri));});axRender();});
 const axDef=ri=>{const r=BOQ_ROWS[ri];return {q:n4(r.q),p:n4(r.p)};};
 function axVisible(){const ws=arNorm($id('axQ').value).split(' ').filter(Boolean),sec=$id('axSec').value,only=$id('axOnly').checked;
   return BOQ_ROWS.map((r,ri)=>ri).filter(ri=>{if(!BOQ_ROWS[ri].it)return false;if(sec!==''&&ITEM_SEC[ri]!==+sec)return false;if(only&&!AX.has(ROW_ID[ri]))return false;
     if(!ws.length)return true;const h=arNorm((BOQ_ROWS[ri].a||'')+' '+boqFull(ri));return ws.every(w=>h.includes(w));});}
 let AX_VIS=new Set();
 function axRender(){if(!AX)return;const vis=axVisible(),H=headsFor(vis);AX_VIS=new Set(vis);let h='';
-  CT.rows.filter(r=>!r.h&&!ID_ROW.has(r.id)&&AX.has(r.id)).forEach(r=>{h+=axItem(r.id,{a:r.a,d:r.d+' — بند اتشال من المقايسة',u:r.u,q:null},'gone');});
-  BOQ_ROWS.forEach((r,ri)=>{if(AX_VIS.has(ri))h+=axItem(ROW_ID[ri],{a:r.a,d:boqFull(ri),u:r.u,q:r.q},'');
+  CT.rows.filter(r=>!r.h&&!ID_ROW.has(r.id)&&AX.has(r.id)).forEach(r=>{h+=axItem(r.id,{a:r.a,d:r.d+' — بند اتشال من المقايسة',u:r.u,q:null,p:r.p},'gone');});
+  BOQ_ROWS.forEach((r,ri)=>{if(AX_VIS.has(ri))h+=axItem(ROW_ID[ri],{a:r.a,d:boqFull(ri),u:r.u,q:r.q,p:r.p},'');
     else if(H.has(ri))h+=`<tr class="${rowClass(r)}"><td><input type="checkbox" data-axh="${ri}" aria-label="اختيار كل البنود تحت العنوان" title="اختيار كل البنود الظاهرة تحت العنوان"></td><td class="n">${r.a||''}</td><td colspan="6">${esc(boqFull(ri))}</td></tr>`;});
   $id('axBody').innerHTML=h||'<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">مفيش بنود مطابقة.</td></tr>';axSum();}
 function axItem(id,r,cls){const x=AX.get(id);return `<tr class="it ${cls}" data-axr="${id}"><td><input type="checkbox" data-axi="${id}" aria-label="اختيار البند ${escA(r.a)}"></td><td class="n">${escA(r.a)}</td><td><div class="idesc">${escA(r.d)}</div></td><td>${escA(r.u)}</td><td class="n">${r.q!=null?fmt2(r.q):''}</td>
-  <td><input class="bq" data-axq="${id}" inputmode="decimal" aria-label="كمية العقد" value="${x?escA(x.q):''}"><div class="over"></div></td><td><input class="bq" data-axp="${id}" inputmode="decimal" aria-label="فئة العقد" value="${x?escA(x.p):''}"></td><td class="n" data-axt></td></tr>`;}
+  <td><input class="bq" data-axq="${id}" inputmode="decimal" aria-label="كمية العقد" value="${x?escA(x.q):''}"><div class="over"></div></td><td class="n">${r.p!=null?fmt2(r.p):''}</td><td class="n" data-axt></td></tr>`;}
 function axSum(){let n=0,t=0;AX.forEach(x=>{n++;t+=r2((numV(x.q)||0)*(numV(x.p)||0));});$id('axN').textContent=en2ar(n);$id('axT').textContent=fmt2(t);
   $id('axBody').querySelectorAll('[data-axr]').forEach(tr=>{const id=+tr.dataset.axr,x=AX.get(id);tr.classList.toggle('on',!!x);tr.querySelector('[data-axi]').checked=!!x;tr.querySelectorAll('input.bq').forEach(i=>i.disabled=!x);
-    tr.querySelector('[data-axt]').textContent=x?fmt2((numV(x.q)||0)*(numV(x.p)||0)):'';const r=BOQ_ROWS[ID_ROW.get(id)];tr.querySelector('.over').textContent=x&&r&&r.q!=null&&numV(x.q)>r.q+1e-6?'أكبر من كمية المقايسة':'';});
+    tr.querySelector('[data-axt]').textContent=x?fmt2((numV(x.q)||0)*(numV(x.p)||0)):'';const r=BOQ_ROWS[ID_ROW.get(id)];const ex=AX_EX.get(ID_ROW.get(id)),q=x?numV(x.q):null,w=[];if(x&&r&&r.q!=null&&q>r.q+1e-6)w.push('أكبر من كمية المقايسة');if(x&&ex&&q!=null&&q<ex-1e-6)w.push('أقل من المنفذ');
+    const ov=tr.querySelector('.over');ov.textContent=w.concat(ex?['المنفذ: '+fmt2(ex)]:[]).join('، ');ov.style.color=w.length?'':'var(--muted)';});
+  const en=[...AX_EX.keys()].filter(ri=>AX.has(ROW_ID[ri])).length;$id('axEx').checked=en>0&&en===AX_EX.size;$id('axEx').indeterminate=en>0&&en<AX_EX.size;
   $id('axBody').querySelectorAll('[data-axh]').forEach(c=>{const L=axUnder(+c.dataset.axh).filter(k=>AX_VIS.has(k)),s=L.filter(k=>AX.has(ROW_ID[k])).length;c.checked=L.length>0&&s===L.length;c.indeterminate=s>0&&s<L.length;c.disabled=!L.length;});}
 function axToggle(ri,on){const id=ROW_ID[ri];if(!on)AX.delete(id);else if(!AX.has(id))AX.set(id,axDef(ri));}
-function axFillInputs(){$id('axBody').querySelectorAll('[data-axr]').forEach(tr=>{const x=AX.get(+tr.dataset.axr);tr.querySelector('[data-axq]').value=x?x.q:'';tr.querySelector('[data-axp]').value=x?x.p:'';});axSum();}
+function axFillInputs(){$id('axBody').querySelectorAll('[data-axr]').forEach(tr=>{const x=AX.get(+tr.dataset.axr);tr.querySelector('[data-axq]').value=x?x.q:'';});axSum();}
 $id('axBody').addEventListener('change',e=>{const d=e.target.dataset;if(d.axi!=null){const id=+d.axi;if(ID_ROW.has(id))axToggle(ID_ROW.get(id),e.target.checked);else if(!e.target.checked)AX.delete(id);else{const r=CT.rows.find(x=>x.id===id);AX.set(id,{q:n4(r.q),p:n4(r.p)});}axFillInputs();}
   else if(d.axh!=null){const on=e.target.checked;axUnder(+d.axh).filter(k=>AX_VIS.has(k)).forEach(k=>axToggle(k,on));axFillInputs();}});
-$id('axBody').addEventListener('input',e=>{const d=e.target.dataset;const x=AX&&AX.get(+(d.axq||d.axp));if(!x||(d.axq==null&&d.axp==null))return;x[d.axq!=null?'q':'p']=e.target.value;axSum();});
+$id('axBody').addEventListener('input',e=>{const d=e.target.dataset;const x=AX&&d.axq!=null&&AX.get(+d.axq);if(!x)return;x.q=e.target.value;axSum();});
 /* rows to save, in BOQ order and with their headings; null if a quantity or rate is not filled in */
 function axRows(){const bad=[...AX].find(([,x])=>!(numV(x.q)>0)||numV(x.p)==null);
-  if(bad){const id=bad[0];toast('كمّل الكمية والفئة للبند '+(ID_ROW.has(id)?BOQ_ROWS[ID_ROW.get(id)].a||'':''));$id('axQ').value='';$id('axSec').value='';$id('axOnly').checked=true;axRender();const i=$id('axBody').querySelector(`[data-ax${numV(bad[1].q)>0?'p':'q'}="${id}"]`);if(i)i.focus();return null;}
+  if(bad){const id=bad[0];toast('كمّل الكمية للبند '+(ID_ROW.has(id)?BOQ_ROWS[ID_ROW.get(id)].a||'':''));$id('axQ').value='';$id('axSec').value='';$id('axOnly').checked=true;axRender();const i=$id('axBody').querySelector(`[data-axq="${id}"]`);if(i)i.focus();return null;}
   const ris=[...AX.keys()].filter(id=>ID_ROW.has(id)).map(id=>ID_ROW.get(id)),S=new Set(ris),H=headsFor(ris),out=[];
   BOQ_ROWS.forEach((r,ri)=>{if(H.has(ri))out.push({h:1,m:MAIN_HEADS.has(r)?1:0,a:r.a||'',d:boqFull(ri)});else if(S.has(ri)){const x=AX.get(ROW_ID[ri]);out.push({id:ROW_ID[ri],a:r.a||'',d:boqFull(ri),u:r.u||'',q:numV(x.q),p:numV(x.p)});}});
   CT.rows.forEach(r=>{if(!r.h&&!ID_ROW.has(r.id)&&AX.has(r.id)){const x=AX.get(r.id);out.push(Object.assign({},r,{q:numV(x.q),p:numV(x.p)}));}});return out;}

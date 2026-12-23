@@ -59,14 +59,21 @@
   .panel h3{font-size:15px;font-weight:700;margin-bottom:2px}.panel .ph{font-size:12px;color:var(--muted);margin-bottom:14px}
   .chart-box{position:relative;height:340px}.chart-box svg{width:100%;height:100%;display:block;overflow:visible}
   .chtip{position:fixed;z-index:9999;pointer-events:none;background:#132330;color:#fff;padding:8px 12px;border-radius:9px;font-size:13px;line-height:1.55;box-shadow:0 6px 18px rgba(0,0,0,.22);display:none;white-space:nowrap;direction:rtl}.chtip b{display:block;font-size:13.5px}.chtip .tv{font-family:inherit;color:#FFE699}
-  #chartDonut .svg-seg{cursor:pointer;transition:opacity .15s,transform .15s;transform-origin:105px 105px}#chartDonut svg:hover .svg-seg{opacity:.55}#chartDonut svg .svg-seg:hover{opacity:1;transform:scale(1.04)}
+  .donut .svg-seg{cursor:pointer;transition:opacity .15s,transform .15s;transform-origin:105px 105px}.donut svg:hover .svg-seg{opacity:.55}.donut svg .svg-seg:hover{opacity:1;transform:scale(1.04)}
   .donut-wrap{display:flex;align-items:center;gap:18px;min-height:340px;flex-wrap:wrap;justify-content:center}
-  #chartDonut{width:210px;height:210px;flex:none;position:relative}#chartDonut svg{width:100%;height:100%}
-  #chartDonut .dc{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
-  #chartDonut .dc .dv{font-family:'IBM Plex Mono';font-size:21px;font-weight:600}#chartDonut .dc .dl{font-size:11px;color:var(--muted)}
+  .donut{width:210px;height:210px;flex:none;position:relative}.donut svg{width:100%;height:100%}
+  .donut .dc{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .donut .dc .dv{font-family:'IBM Plex Mono';font-size:21px;font-weight:600}.donut .dc .dl{font-size:11px;color:var(--muted)}
   /* the card grows with the list, then the list scrolls inside it */
   .dlegend{flex:1 1 190px;min-width:0;display:flex;flex-direction:column;gap:8px;max-height:430px;overflow-y:auto;scrollbar-width:thin;padding-inline-end:4px}.dlegend .li{display:flex;align-items:center;gap:9px;font-size:13px;line-height:1.35;flex:none}
   @media (max-width:900px){.dlegend{max-height:none}}
+  /* one card, two faces side by side: swipe, drag or arrows */
+  #flipCard{min-width:0}.fliph{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .flipn{display:flex;align-items:center;gap:8px;flex:none}.flipn button{font:inherit;width:32px;height:32px;line-height:1;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--slate);cursor:pointer}.flipn button:hover:not(:disabled){background:var(--card2)}.flipn button:disabled{opacity:.35;cursor:default}
+  .flipn i{width:7px;height:7px;border-radius:50%;background:var(--line)}.flipn i.on{background:var(--slate)}
+  .flipt{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;user-select:none;-webkit-user-select:none}.flipt::-webkit-scrollbar{display:none}
+  .flipt>.donut-wrap{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+  @media (max-width:900px){.flipt{height:var(--fh,auto);transition:height .2s}.flipt>.donut-wrap{min-height:0}}
   .dlegend .li i{width:11px;height:11px;border-radius:3px;flex:none}.dlegend .li .ln{flex:1;min-width:0;overflow-wrap:anywhere}.dlegend .li .lv{flex:none;font-family:'IBM Plex Mono';font-size:12px;color:var(--muted)}
   .svg-seg:hover{opacity:.82}.gline{stroke:#EBEEE9;stroke-width:1}.glabel{font-family:'IBM Plex Mono';font-size:10px;fill:#6C7A83}
   .cbar{display:flex;flex-direction:column;gap:12px}
@@ -234,7 +241,14 @@
   <div class="kpis" id="kpis"></div>
   <div class="grid g-2">
     <div class="panel"><h3>المنصرف التراكمي عبر الزمن</h3><div class="ph">إجمالي قيمة المستخلصات المعتمدة تصاعدياً حسب تواريخها</div><div class="chart-box" id="chartCum"></div></div>
-    <div class="panel"><h3>المنفذ حسب المقاول</h3><div class="ph">حصة كل مقاول من إجمالي المنصرف</div><div class="donut-wrap"><div id="chartDonut"></div><div class="dlegend" id="donutLegend"></div></div></div>
+    <div class="panel" id="flipCard">
+      <div class="fliph"><div><h3 id="flipT" aria-live="polite">المنفذ حسب المقاول</h3><div class="ph" id="flipP">حصة كل مقاول من إجمالي المنصرف</div></div>
+        <div class="flipn"><button id="flipR" title="حسب المقاول" aria-label="عرض المنفذ حسب المقاول">▶</button><i class="on"></i><i></i><button id="flipL" title="حسب الأعمال" aria-label="عرض المنفذ حسب الأعمال">◀</button></div></div>
+      <div class="flipt" id="flipTrack">
+        <div class="donut-wrap"><div class="donut" id="donutCo"></div><div class="dlegend" id="legendCo"></div></div>
+        <div class="donut-wrap"><div class="donut" id="donutSec"></div><div class="dlegend" id="legendSec"></div></div>
+      </div>
+    </div>
   </div>
   <div class="panel" style="margin-top:16px">
     <div class="sec-title" style="margin:0 0 4px"><h2 style="font-size:16px">أفق الإنجاز — نسبة التنفيذ لكل باب</h2><span class="hint">ارتفاع العمود = نسبة المنفذ من قيمة العقد للباب</span></div>
@@ -565,13 +579,32 @@ function renderCum(){const box=document.getElementById('chartCum');box.innerHTML
   box.appendChild(svg);}
 function chTip(ev,html){let t=document.getElementById('chTip');if(!t){t=document.createElement('div');t.id='chTip';t.className='chtip';document.body.appendChild(t);}
   if(!ev){t.style.display='none';return;}t.innerHTML=html;t.style.display='block';const w=t.offsetWidth,h=t.offsetHeight;let x=ev.clientX+14,y=ev.clientY+14;if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+h>innerHeight-8)y=ev.clientY-h-14;t.style.left=x+'px';t.style.top=y+'px';}
-function renderDonut(){const host=document.getElementById('chartDonut');host.innerHTML='';const NS='http://www.w3.org/2000/svg';const R=90,r=54,cx=105,cy=105;const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 210 210');
-  let a0=-Math.PI/2;const arc=(cx,cy,rad,a)=>[cx+rad*Math.cos(a),cy+rad*Math.sin(a)];
-  CONTRACTORS.forEach(c=>{const f=GRAND?ctot(c)/GRAND:0;const a1=a0+f*2*Math.PI;const[x0,y0]=arc(cx,cy,R,a0),[x1,y1]=arc(cx,cy,R,a1),[x2,y2]=arc(cx,cy,r,a1),[x3,y3]=arc(cx,cy,r,a0);const lg=f>.5?1:0;
+/* rows: [{n,v,color}] */
+function drawDonut(hostId,legendId,rows){const host=document.getElementById(hostId);host.innerHTML='';const NS='http://www.w3.org/2000/svg';const R=90,r=54,cx=105,cy=105;const total=rows.reduce((s,x)=>s+x.v,0);const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 210 210');
+  let a0=-Math.PI/2;const arc=(rad,a)=>[cx+rad*Math.cos(a),cy+rad*Math.sin(a)];
+  rows.forEach(x=>{const f=total?x.v/total:0;const a1=a0+Math.min(f,.9999)*2*Math.PI;const[x0,y0]=arc(R,a0),[x1,y1]=arc(R,a1),[x2,y2]=arc(r,a1),[x3,y3]=arc(r,a0);const lg=f>.5?1:0;
     const p=document.createElementNS(NS,'path');p.setAttribute('class','svg-seg');p.setAttribute('d',`M${x0},${y0} A${R},${R} 0 ${lg} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${lg} 0 ${x3},${y3} Z`);
-    p.setAttribute('fill',c.color);p.setAttribute('stroke','#fff');p.setAttribute('stroke-width','2');const tipH=`<b>${esc(c.name)}</b><span class="tv">${fmt(ctot(c))} ج.م</span> — ${(f*100).toFixed(1)}٪`;p.addEventListener('mousemove',ev=>chTip(ev,tipH));p.addEventListener('mouseleave',()=>chTip(null));svg.appendChild(p);a0=a1;});
-  host.appendChild(svg);const ctr=document.createElement('div');ctr.className='dc';ctr.innerHTML=`<div class="dv">${fmtM(GRAND)}م</div><div class="dl">إجمالي المنصرف</div>`;host.appendChild(ctr);
-  document.getElementById('donutLegend').innerHTML=CONTRACTORS.map(c=>{const f=GRAND?ctot(c)/GRAND:0;return `<div class="li"><i style="background:${c.color}"></i><span class="ln">${esc(c.name)}</span><span class="lv">${(f*100).toFixed(1)}٪</span></div>`;}).join('');}
+    p.setAttribute('fill',x.color);p.setAttribute('stroke','#fff');p.setAttribute('stroke-width',f<.01?'.5':'2');const tipH=`<b>${esc(x.n)}</b><span class="tv">${fmt(x.v)} ج.م</span> — ${(f*100).toFixed(1)}٪`;p.addEventListener('mousemove',ev=>chTip(ev,tipH));p.addEventListener('mouseleave',()=>chTip(null));svg.appendChild(p);a0=a1;});
+  host.appendChild(svg);const ctr=document.createElement('div');ctr.className='dc';ctr.innerHTML=`<div class="dv">${fmtM(total)}م</div><div class="dl">إجمالي المنصرف</div>`;host.appendChild(ctr);
+  document.getElementById(legendId).innerHTML=rows.map(x=>`<div class="li"><i style="background:${x.color}"></i><span class="ln">${esc(x.n)}</span><span class="lv">${(total?x.v/total*100:0).toFixed(1)}٪</span></div>`).join('');}
+/* one color per section, by its place in SECTIONS */
+const SEC_COLORS=['#8A9A5B','#6D4C41','#1B4965','#B5651D','#607D8B','#16A085','#AD1457','#E9A319','#9E9E9E','#5DADE2','#2E7D5B','#C0453B','#7B4AA0','#37474F'];
+function renderDonut(){const co=new Map();/* all the contracts of a company in one slice */
+  CONTRACTORS.forEach(c=>{const n=coOf(c),x=co.get(n);if(x)x.v+=ctot(c);else co.set(n,{n,v:ctot(c),color:c.color});});
+  drawDonut('donutCo','legendCo',[...co.values()].sort((a,b)=>b.v-a.v));
+  drawDonut('donutSec','legendSec',SECTIONS.map((s,i)=>({n:s.n,v:s.e,color:SEC_COLORS[i%SEC_COLORS.length]})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v));flipSync();}
+/* faces of the card: 0 = contractor, 1 = works (to the left, the page is RTL) */
+const FLIP=[['المنفذ حسب المقاول','حصة كل مقاول من إجمالي المنصرف'],['المنفذ حسب الأعمال','حصة كل باب من أبواب المقايسة من إجمالي المنصرف']];let flipI=0;
+function flipSync(){const t=document.getElementById('flipTrack');if(!t.clientWidth)return;/* hidden tab */
+  flipI=Math.abs(t.scrollLeft)>t.clientWidth/2?1:0;const[h,p]=FLIP[flipI];const T=document.getElementById('flipT');if(T.textContent!==h){T.textContent=h;document.getElementById('flipP').textContent=p;}
+  document.querySelectorAll('.flipn i').forEach((d,i)=>d.classList.toggle('on',i===flipI));document.getElementById('flipR').disabled=flipI===0;document.getElementById('flipL').disabled=flipI===1;
+  t.style.setProperty('--fh',t.children[flipI].offsetHeight+'px');}
+function flipTo(i){const t=document.getElementById('flipTrack');chTip(null);t.scrollTo({left:-i*t.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}
+(function(){const t=document.getElementById('flipTrack');let x0=null;t.addEventListener('scroll',flipSync,{passive:true});new ResizeObserver(flipSync).observe(t);
+  document.getElementById('flipR').onclick=()=>flipTo(0);document.getElementById('flipL').onclick=()=>flipTo(1);
+  /* touch swipes natively; this is the same for a mouse */
+  t.addEventListener('pointerdown',e=>{x0=e.pointerType==='mouse'&&e.button===0?e.clientX:null;});
+  addEventListener('pointerup',e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(Math.abs(d)>40)flipTo(d>0?1:0);});})();
 function renderSkyline(){const sky=document.getElementById('skyline');sky.innerHTML='';
   SECTIONS.forEach(s=>{const p=s.c?s.e/s.c:0;let col='#2C6E8F';if(s.e>s.c&&s.c>0)col='#C0453B';else if(p>=.95)col='#2E7D5B';else if(p<.5)col='#E9A319';
     const h=Math.max(3,Math.min(1,p)*100);const el=document.createElement('div');el.className='col';el.innerHTML=`<div class="colbar" style="height:0;background:${col}"><span class="pc">${(p*100).toFixed(0)}٪</span></div><div class="cl">${s.n}</div>`;

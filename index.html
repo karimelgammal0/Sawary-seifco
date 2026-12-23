@@ -174,6 +174,7 @@
   .axwrap{flex:1;max-height:none;min-height:0}.axwrap input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);cursor:pointer}.axwrap tr.h0 td{position:static}
   #axBody tr.on td{background:var(--green-l)}#axBody tr.gone td{background:var(--red-l)}#axBody input.bq{width:100%}#axBody .over{color:var(--red);font-size:11.5px;white-space:normal}
   @media (max-width:760px){.stgrid{grid-template-columns:1fr}.axm{padding:0}.axbox{border-radius:0;padding:12px}}
+  .ctref{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;margin:0 0 14px;padding:11px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13.5px}.ctref b{font-family:'IBM Plex Mono'}.ctref select{min-width:200px;padding:6px 10px;font-size:13px}.ctref .w{color:var(--amber-d);flex-basis:100%;font-size:12.5px}.outct{color:var(--amber-d);font-size:11.5px}
 </style>
 </head>
 
@@ -229,7 +230,9 @@
   <div class="subview" id="sub-prev">
     <div class="sec-title"><h2>المستخلصات السابقة</h2><span class="hint">اختر المقاول ثم المستخلص لعرض تفاصيله على مستوى البند — التغيّر في المستخلص الحالي مميّز باللون</span></div>
     <div class="nx-top">
-      <div class="fld"><label>المقاول</label><select id="pvContractor"><option value="">— اختر المقاول —</option></select></div>
+      <div class="fld"><label>المقاول</label><select id="pvCo"></select></div>
+      <div class="fld"><label>العقد</label><select id="pvCt"></select></div>
+      <div class="fld" style="display:none"><select id="pvContractor"><option value="">— اختر المقاول —</option></select></div>
       <div class="fld"><label>المستخلص</label><select id="pvSnap" disabled><option value="">—</option></select></div>
       <div class="nx-summary">
         <div class="s"><div class="l">عدد البنود</div><div class="v" id="pvCount">0</div></div>
@@ -244,13 +247,16 @@
       <button class="btn xls" id="pvXls" disabled>⬇ تصدير Excel</button>
       <button class="btn" id="pvPrint" disabled>🖨 طباعة</button>
     </div>
+    <div id="pvRef"></div>
     <div id="pvArea"><div class="nx-empty">اختر مقاولاً ثم مستخلصاً لعرض تفاصيله.</div></div>
   </div>
   <div class="subview" id="sub-nx">
     <div class="sec-title"><h2>إنشاء مستخلص جديد</h2><span class="hint">اختر المقاول (أو أضف مقاولاً جديداً)، أدخل الكميات والنسب، ثم اضغط «إنشاء المستخلص»</span></div>
     <div class="nx-top">
-      <div class="fld"><label>المقاول</label><select id="nxContractor"><option value="">— اختر المقاول —</option></select></div>
-      <div class="fld" id="nxNewNameWrap" style="display:none"><label>اسم المقاول الجديد</label><input class="inp" id="nxNewName" list="nxNames" placeholder="اكتب اسم المقاول"><datalist id="nxNames"></datalist></div>
+      <div class="fld"><label>المقاول</label><select id="nxCo"></select></div>
+      <div class="fld"><label>العقد</label><select id="nxCt"></select></div>
+      <div class="fld" style="display:none"><select id="nxContractor"><option value="">— اختر المقاول —</option></select></div>
+      <div class="fld" id="nxNewNameWrap" style="display:none"><label id="nxNewLab">اسم المقاول الجديد</label><input class="inp" id="nxNewName" list="nxNames" placeholder="اكتب اسم المقاول"><datalist id="nxNames"></datalist></div>
       <div class="fld"><label>رقم المستخلص</label><input class="inp" id="nxNo" style="width:110px" placeholder="—"></div>
       <div class="fld"><label>التاريخ (سنة / شهر / يوم)</label><div class="dparts" id="nxDateP"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD"></div></div>
       <div class="fld"><label>نسبة الضريبة</label><select id="nxTax"><option value="14">14٪</option><option value="5">5٪</option></select></div>
@@ -260,6 +266,7 @@
       </div>
     </div>
     <div class="ctrls">
+      <label class="chk" id="nxOnlyCtW" style="display:none"><input type="checkbox" id="nxOnlyCt" checked> بنود العقد فقط</label>
       <label class="chk"><input type="checkbox" id="nxOnlyRem"> عرض البنود ذات الكميات الباقية فقط</label>
       <label class="chk"><input type="checkbox" id="nxOnlyCur"> عرض البنود ذات القيمة الحالية فقط</label>
       <div class="sp"></div>
@@ -269,6 +276,7 @@
       <button class="btn xls" id="nxXls" disabled>⬇ تصدير Excel</button>
       <button class="btn" id="nxPrint" disabled>🖨 طباعة</button>
     </div>
+    <div id="nxRef"></div>
     <div id="nxArea"><div class="nx-empty">اختر مقاولاً من القائمة لعرض المقايسة وبدء إدخال المستخلص.</div></div>
   </div>
 </div></section>
@@ -497,9 +505,9 @@ function renderKPIs(){document.getElementById('kpis').innerHTML=`
   <div class="kpi"><div class="lab">إجمالي قيمة المقايسة</div><div class="val num">${fmtM(BOQ_TOTAL)}<small>مليون ج.م</small></div><div class="sub num">${fmt(BOQ_TOTAL)} ج.م · أعمال عادية</div></div>
   <div class="kpi k-exec"><div class="lab">إجمالي المنفذ حتى الآن</div><div class="val num">${fmtM(GRAND)}<small>مليون ج.م</small></div><div class="bar"><i style="width:${(COMP*100).toFixed(1)}%"></i></div></div>
   <div class="kpi k-rem"><div class="lab">المبلغ المتبقي</div><div class="val num">${fmtM(REM)}<small>مليون ج.م</small></div><div class="sub num">${fmt(REM)} ج.م</div></div>
-  <div class="kpi k-pct"><div class="lab">نسبة الإنجاز الكلية</div><div class="val num">${(COMP*100).toFixed(1)}<small>٪</small></div><div class="sub">${en2ar(CONTRACTORS.length)} مقاولين — ${en2ar(CONTRACTORS.reduce((s,c)=>s+c.ex.length,0))} مستخلص</div></div>`;
-  document.getElementById('asofCount').textContent=`${en2ar(CONTRACTORS.length)} مقاولين`;
-  document.getElementById('tabCn').textContent=en2ar(CONTRACTORS.length);}
+  <div class="kpi k-pct"><div class="lab">نسبة الإنجاز الكلية</div><div class="val num">${(COMP*100).toFixed(1)}<small>٪</small></div><div class="sub">${coCount()} — ${en2ar(CONTRACTORS.reduce((s,c)=>s+c.ex.length,0))} مستخلص</div></div>`;
+  document.getElementById('asofCount').textContent=coCount();
+  document.getElementById('tabCn').textContent=en2ar(new Set(CONTRACTORS.map(coOf)).size);}
 function renderRing(animate){document.getElementById('ringExec').textContent=fmtM(GRAND)+'م';document.getElementById('ringBoq').textContent=fmtM(BOQ_TOTAL)+'م';document.getElementById('ringRem').textContent=fmt(REM);
   const arc=document.getElementById('ringArc'),C=2*Math.PI*50,pv=document.getElementById('ringPct');const tgt=COMP;
   if(!animate){arc.style.strokeDashoffset=C*(1-tgt);pv.textContent=(tgt*100).toFixed(1)+'%';return;}
@@ -538,10 +546,10 @@ function exActs(i,e,ei){const c=CONTRACTORS[i];
 function renderCards(){const cbar=document.getElementById('cbar');cbar.innerHTML='';const maxC=Math.max(1,...CONTRACTORS.map(ctot));
   CONTRACTORS.forEach((c,i)=>{const tot=ctot(c);const rows=c.ex.map((e,ei)=>`<tr><td class="n">${e.no}${e.u?'<span class="ubadge">مُضاف</span>':xlEdited(e.uid)?'<span class="ubadge">معدّل</span>':''}</td><td class="n">${fmtDate(e.d)}</td><td class="n">${fmt(e.v)}</td><td><span class="taxpill ${e.t===.05?'tax5':'tax14'}">${Math.round(e.t*100)}٪</span></td><td class="n">${fmt(e.v*(1+e.t))}</td><td>${exActs(i,e,ei)}</td></tr>`).join('');
     const card=document.createElement('div');card.className='ccard';
-    card.innerHTML=`<div class="chead"><span class="dot" style="background:${c.color}"></span><div><div class="cname">${c.name}${c.u?` <button class="exbtn" data-act="ren" data-ci="${i}" title="تغيير اسم المقاول">✎ تغيير الاسم</button>`:''}</div><div class="cmeta">${en2ar(c.ex.length)} مستخلص — شامل الضريبة ${fmt(c.ex.reduce((s,e)=>s+e.v*(1+e.t),0))} ج.م</div></div>
+    card.innerHTML=`<div class="chead"><span class="dot" style="background:${c.color}"></span><div><div class="cname">${c.name}${c.u?` <button class="exbtn" data-act="ren" data-ci="${i}" title="تغيير اسم المقاول">✎ تغيير الاسم</button>`:''}</div><div class="cmeta">${en2ar(c.ex.length)} مستخلص — شامل الضريبة ${fmt(c.ex.reduce((s,e)=>s+e.v*(1+e.t),0))} ج.م</div>${cardLink(i)}</div>
       <div class="cval"><div class="v num">${fmt(tot)}</div><div class="p num">${(pct(tot,GRAND)*100).toFixed(1)}٪ من المنصرف</div></div><span class="caret">▾</span><div class="ctrack"><i style="width:${tot/maxC*100}%;background:${c.color}"></i></div></div>
       <div class="cbody"><table class="ex"><thead><tr><th>رقم المستخلص</th><th>التاريخ</th><th>القيمة (ج.م)</th><th>الضريبة</th><th>شامل الضريبة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    card.querySelectorAll('[data-act]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const ci=+b.dataset.ci;needAuth(()=>{if(b.dataset.act==='ren')renameContractor(ci);else if(b.dataset.act==='del')delExtract(ci);else if(b.dataset.act==='orig')restoreXl(ci,b.dataset.uid);else editExtract(ci,b.dataset.uid);});});
+    cardWire(card);card.querySelectorAll('[data-act]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const ci=+b.dataset.ci;needAuth(()=>{if(b.dataset.act==='ren')renameContractor(ci);else if(b.dataset.act==='del')delExtract(ci);else if(b.dataset.act==='orig')restoreXl(ci,b.dataset.uid);else editExtract(ci,b.dataset.uid);});});
     card.querySelector('.chead').onclick=()=>card.classList.toggle('open');if(i===0)card.classList.add('open');cbar.appendChild(card);});}
 function finishSubRows(){const lat=new Map();MATRIX.forEach(mt=>{if(!mt||!mt.s.length)return;mt.s[mt.s.length-1].it.forEach(([ri,q,p,t])=>lat.set(ri,(lat.get(ri)||0)+(t||0)));});
   return SECTION_ITEMS.filter(g=>g.label.indexOf('التشطيبات — ')===0).map(g=>{let c=0,e=0;g.items.forEach(ri=>{const r=BOQ_ROWS[ri];c+=(r.q||0)*(r.p||0);e+=lat.get(ri)||0;});
@@ -555,9 +563,9 @@ function renderSections(){const boqBody=document.getElementById('boqBody');let t
   document.getElementById('boqFoot').innerHTML=`<td>الإجمالي</td><td class="n">${fmt(tc)}</td><td class="n">${fmt(te)}</td><td class="n">${fmt(SECTIONS.reduce((a,x)=>a+Math.max(0,x.c-x.e),0))}</td><td class="n">${(pct(te,tc)*100).toFixed(1)}٪</td>`;}
 function renderFullBOQ(filter){const tb=document.getElementById('fboqBody');const f=(filter||'').trim();
   const rows=BOQ_ROWS.map((r,ri)=>[r,ri]).filter(([r])=>!f||r.d.includes(f)||(r.a||'').includes(f));
-  let html=rows.map(([r,ri])=>{const cls=rowClass(r);
+  const BC=boqCts();let html=rows.map(([r,ri])=>{const cls=rowClass(r);
     if(cls==='it'){const tot=(r.q!=null&&r.p!=null)?fmt(r.q*r.p):(r.t!=null?fmt(r.t):'');
-      return `<tr class="it"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div></td><td>${r.u||''}</td><td class="n">${r.q!=null?(!BQ_UNLOCK?`<span style="${Math.abs(r.q-BOQ_Q0[ri])>1e-9?'background:#FFE699;font-weight:700;padding:2px 6px;border-radius:5px':''}" title="كمية المقايسة الأصلية: ${fmt2(BOQ_Q0[ri])}">${fmt2(r.q)}</span>`:`<input class="bq${Math.abs(r.q-BOQ_Q0[ri])>1e-9?' mod':''}" data-bri="${ri}" inputmode="decimal" value="${+r.q.toFixed(4)}" title="كمية المقايسة الأصلية: ${fmt2(BOQ_Q0[ri])}">`):''}</td><td class="n">${r.p!=null?fmt2(r.p):''}</td><td class="n">${tot}</td></tr>`;}
+      return `<tr class="it"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div>${boqCtLine(BC.get(ri),r.q)}</td><td>${r.u||''}</td><td class="n">${r.q!=null?(!BQ_UNLOCK?`<span style="${Math.abs(r.q-BOQ_Q0[ri])>1e-9?'background:#FFE699;font-weight:700;padding:2px 6px;border-radius:5px':''}" title="كمية المقايسة الأصلية: ${fmt2(BOQ_Q0[ri])}">${fmt2(r.q)}</span>`:`<input class="bq${Math.abs(r.q-BOQ_Q0[ri])>1e-9?' mod':''}" data-bri="${ri}" inputmode="decimal" value="${+r.q.toFixed(4)}" title="كمية المقايسة الأصلية: ${fmt2(BOQ_Q0[ri])}">`):''}</td><td class="n">${r.p!=null?fmt2(r.p):''}</td><td class="n">${tot}</td></tr>`;}
     if(cls==='sub')return `<tr class="sub"><td class="n">${r.a||''}</td><td colspan="4"><div class="idesc">${r.d}</div></td><td class="n">${r.t!=null?fmt(r.t):''}</td></tr>`;
     return `<tr class="${cls}"><td class="n">${r.a||''}</td><td colspan="5"><div class="idesc">${r.d}</div></td></tr>`;}).join('');
   if(!f){const vat=BOQ_TOTAL*0.14;html+=`<tr class="grand"><td></td><td colspan="4" style="text-align:start">الإجمالي العام للمقايسة (أعمال عادية)</td><td class="n">${fmt(BOQ_TOTAL)}</td></tr>`+
@@ -611,13 +619,13 @@ function boqChanged(){applyBoqQty();recompute();renderAll();renderSections();ren
 document.getElementById('bqReset').addEventListener('click',()=>{if(!confirm('استرجاع كل كميات المقايسة الأصلية وإلغاء كل التعديلات؟'))return;BOQ_ROWS.forEach((r,ri)=>{if(BOQ_Q0[ri]!=null)r.q=BOQ_Q0[ri];});saveBoq();boqChanged();toast('↺ تم استرجاع كميات المقايسة الأصلية');});
 function renderPvOptions(){const cur=pvC.value;pvC.innerHTML='<option value="">— اختر المقاول —</option>'+CONTRACTORS.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('');if(cur!==''&&+cur<CONTRACTORS.length)pvC.value=cur;}
 function renderNxOptions(){const cur=sel.value;sel.innerHTML='<option value="">— اختر المقاول —</option>'+CONTRACTORS.map((c,i)=>`<option value="${i}">${c.name}</option>`).join('')+'<option value="__new__">＋ مقاول جديد…</option>';if(cur==='__new__'||(cur!==''&&+cur<CONTRACTORS.length))sel.value=cur;}
-function renderAll(){recompute();try{if(document.getElementById('wpArea').innerHTML)renderWip();}catch(e){}try{initDataOptions();renderData();}catch(e){}renderSections();renderSkyline();renderKPIs();renderRing();renderCum();renderDonut();renderCards();renderPvOptions();renderNxOptions();renderCmpChips();}
+function renderAll(){recompute();try{if(document.getElementById('wpArea').innerHTML)renderWip();}catch(e){}try{initDataOptions();renderData();}catch(e){}renderSections();renderSkyline();renderKPIs();renderRing();renderCum();renderDonut();renderCards();renderPvOptions();renderNxOptions();renderCmpChips();pickUI();refUI();}
 
 /* ---------- previous extracts ---------- */
 const pvC=document.getElementById('pvContractor'),pvS=document.getElementById('pvSnap'),pvArea=document.getElementById('pvArea');
 function snapMap(ci,si){const m=new Map();if(si<0)return m;const snap=MATRIX[ci].s[si];snap.it.forEach(([ri,q,p,t])=>m.set(ri,[q,p,t]));return m;}
 function setPV(c,v){document.getElementById('pvCount').textContent=en2ar(c);document.getElementById('pvValue').textContent=fmt(v);}
-pvC.addEventListener('change',()=>{const ci=pvC.value;pvS.innerHTML='';
+pvC.addEventListener('change',()=>{const ci=pvC.value;pvS.innerHTML='';pickUI();refUI();
   if(ci===''||!MATRIX[+ci].s.length){pvS.disabled=true;pvS.innerHTML='<option value="">—</option>';pvArea.innerHTML='<div class="nx-empty">اختر مقاولاً ثم مستخلصاً لعرض تفاصيله.</div>';setPV(0,0);document.getElementById('pvXls').disabled=true;document.getElementById('pvPrint').disabled=true;pvActions();return;}
   pvS.disabled=false;MATRIX[+ci].s.forEach((sn,si)=>{const inc=sn.tot-(si?MATRIX[+ci].s[si-1].tot:0);const o=document.createElement('option');o.value=si;o.textContent=`مستخلص ${sn.l} — ${fmtDate(sn.d)} — ${fmt(inc)} ج.م`;pvS.appendChild(o);});
   pvS.value=MATRIX[+ci].s.length-1;renderPV();});
@@ -631,11 +639,11 @@ function pvRows(ci,si,mode){const cur=snapMap(ci,si),prev=snapMap(ci,si-1);let c
   BOQ_ROWS.forEach((r,ri)=>{if(!r.it)return;const cv=cur.get(ri)||[0,0,0],pv=prev.get(ri)||[0,0,0];const cq=cv[0]-pv[0],cp=cv[1]-pv[1],incT=cv[2]-pv[2];
     const hasCur=Math.abs(cq)>1e-6||Math.abs(cp)>1e-6||Math.abs(incT)>1e-6;if(hasCur){cnt++;val+=incT;}
     const hasAny=hasCur||Math.abs(cv[0])>1e-6||Math.abs(cv[1])>1e-6||Math.abs(cv[2])>1e-6;info.set(ri,{cv,pv,cq,cp,hasCur,hasAny});});
-  const keep=mode==='all'?null:new Set([...info].filter(([ri,x])=>mode==='cur'?x.hasCur:x.hasAny).map(([ri])=>ri));const H=keep?headsFor([...keep]):null;
+  const K=mode==='all'?ctItems(linkedCt(ci)):null;const keep=mode==='all'&&!K?null:new Set([...info].filter(([ri,x])=>mode==='cur'?x.hasCur:x.hasAny||(K&&K.has(ri))).map(([ri])=>ri));const H=keep?headsFor([...keep]):null;
   let out='';BOQ_ROWS.forEach((r,ri)=>{const cls=rowClass(r);
     if(cls!=='it'){if(keep&&!H.has(ri))return;out+=`<tr class="${cls}"><td class="n">${r.a||''}</td><td colspan="9"><div class="idesc">${r.d}</div></td></tr>`;return;}
     if(keep&&!keep.has(ri))return;const {cv,pv,cq,cp}=info.get(ri);const qChg=Math.abs(cq)>1e-6,pChg=Math.abs(cp)>1e-6;
-    out+=`<tr class="it"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div></td><td class="n">${r.p!=null?fmt2(r.p):''}</td>
+    out+=`<tr class="it"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div></td><td class="n">${r.p!=null?fmt2(itRate(ci,ri,cv[0]*cv[1]?cv:pv)):''}</td>
       <td class="prev n">${fmt2(pv[0])}</td><td class="n ${qChg?'chg':''}">${fmt2(cq)}</td><td class="tot n">${fmt2(cv[0])}</td>
       <td class="prev pct">${(pv[1]*100).toFixed(0)}٪</td><td class="pct ${pChg?'chg':''}">${(cp*100).toFixed(0)}٪</td><td class="tot pct">${(cv[1]*100).toFixed(0)}٪</td>
       <td class="tot n">${fmt(cv[2])}</td></tr>`;});
@@ -652,7 +660,7 @@ function pvActions(){const e1=document.getElementById('pvEdit'),d1=document.getE
 function pvUid(){const sn=pvC.value!==''&&pvS.value!==''&&MATRIX[+pvC.value]&&MATRIX[+pvC.value].s[+pvS.value];return sn?sn.uid:null;}
 /* redraw the open extract without jumping to another one */
 function pvRefresh(uid){if(pvC.value==='')return;uid=uid||pvUid();pvC.dispatchEvent(new Event('change'));const si=MATRIX[+pvC.value].s.findIndex(x=>x.uid===uid);if(si>=0&&si!==+pvS.value){pvS.value=si;renderPV();}}
-function renderPV(){const ci=+pvC.value,si=+pvS.value;const cur=snapMap(ci,si),prev=snapMap(ci,si-1);const only=document.getElementById('pvOnlyCur').checked;
+function renderPV(){refUI();const ci=+pvC.value,si=+pvS.value;const cur=snapMap(ci,si),prev=snapMap(ci,si-1);const only=document.getElementById('pvOnlyCur').checked;
   const head=`<div class="fbwrap"><table class="fboq"><thead><tr>
     <th style="width:60px">رقم بند المقايسة</th><th>اسم البند</th><th style="width:72px">الفئة</th>
     <th style="width:78px">كمية سابقة</th><th style="width:78px">كمية حالية</th><th style="width:84px">إجمالي الكمية</th>
@@ -661,17 +669,107 @@ function renderPV(){const ci=+pvC.value,si=+pvS.value;const cur=snapMap(ci,si),p
   const T=pvRows(ci,si,only?'cur':'all');pvArea.innerHTML=head+T.out+'</tbody></table></div>';const cnt=T.cnt,val=T.val;
   setPV(cnt,val);pvActions();document.getElementById('pvXls').disabled=false;document.getElementById('pvPrint').disabled=false;}
 
+/* ---------- extracts by contract ----------
+   Every entry of CONTRACTORS is one contract of a company («سيف — العقد الجديد» = company «سيف»), with its own extracts, so
+   previous quantities never mix between contracts. An entry can point at a saved contract (settings tab): meta.links {entry key:
+   contract id}, kept in the private table. A linked entry takes the contract's items, quantities and rates; the public extract
+   record holds only the entry's name. */
+const $id=i=>document.getElementById(i);
+const escA=s=>esc(String(s==null?'':s)).replace(/"/g,'&quot;');
+const coOf=c=>c.name.split(' — ')[0].trim();
+const labOf=c=>c.name.split(' — ').slice(1).join(' — ').trim()||'العقد الأساسي';
+const coCount=()=>en2ar(new Set(CONTRACTORS.map(coOf)).size)+' مقاولين، '+en2ar(CONTRACTORS.length)+' عقود';
+let nxNew=null;/* new entry of a known company: {co,ctid,lab}; ctid null = a contract that is not saved in settings */
+let nxCoV='',pvCoV='';
+const ctLinks=()=>(PV.state==='ready'&&PV.meta.links)||{};
+const linkedCt=ci=>CONTRACTORS[ci]?PV.contracts[ctLinks()[CONTRACTORS[ci].key]]||null:null;
+const linkedKey=id=>{const L=ctLinks();const c=CONTRACTORS.find(c=>L[c.key]===id);return c?c.key:null;};
+const CT_IT=new WeakMap();
+const ctItems=c=>{if(!c)return null;if(CT_IT.has(c))return CT_IT.get(c);const m=new Map();(c.rows||[]).forEach(r=>{if(!r.h&&ID_ROW.has(r.id))m.set(ID_ROW.get(r.id),r);});const r=m.size?m:null;CT_IT.set(c,r);return r;};
+function nxCt(raw){return raw===''?null:ctItems(raw==='__new__'?(nxNew&&nxNew.ctid?PV.contracts[nxNew.ctid]:null):linkedCt(+raw));}
+/* rate of an item in a contract: once billed it stays at the rate it was billed at, otherwise the contract's rate, otherwise the BOQ's */
+function rateBy(ci,k,b,v){const d=v[2]/(v[0]*v[1]);if(k&&near(d,k.p,1e-6*Math.max(1,k.p)))return k.p;return near(d,b,(ci>=0&&ci<BASE_N?.005:1e-6)*b)?b:Math.round(d*1e4)/1e4;}
+function itRate(ci,ri,v){const K=ctItems(linkedCt(ci)),k=K&&K.get(ri),b=BOQ_ROWS[ri].p||0;return v&&v[0]*v[1]?rateBy(ci,k,b,v):k?k.p:b;}
+function nxRate(raw,ri,prev){const K=nxCt(raw),k=K&&K.get(ri),b=BOQ_ROWS[ri].p||0,ci=raw==='__new__'?-1:+raw,v=prev.get(ri);if(v&&v[0]*v[1])return rateBy(ci,k,b,v);if(k)return k.p;
+  const o=nxEdit&&nxEdit.pre[ri]&&nxEdit.pre[ri].o;return o&&o[0]*o[1]?rateBy(ci,null,b,o):b;}
+/* left to do: of the contract's own quantity when the item is in the contract, else of the whole BOQ */
+function nxRem(K,ri,prev,execAll){const k=K&&K.get(ri);if(k)return k.q-((prev.get(ri)||[0])[0]);const r=BOQ_ROWS[ri];return (r.q!=null?r.q:0)-(execAll.get(ri)||0);}
+/* company of a contractor record in settings; its name there may be the full legal one */
+function coOfRec(rec){if(!rec)return '';const L=ctLinks();const e=CONTRACTORS.find(c=>PV.contracts[L[c.key]]&&PV.contracts[L[c.key]].cid===rec.id);if(e)return coOf(e);
+  const cos=[...new Set(CONTRACTORS.map(coOf))],idf=x=>'ex_'+arNorm(x).replace(/ /g,'_'),n=arNorm(rec.name);
+  return cos.find(x=>idf(x)===rec.id)||cos.find(x=>arNorm(x)===n)||cos.find(x=>!PV.contractors[idf(x)]&&(' '+n+' ').includes(' '+arNorm(x)+' '))||String(rec.name).replace(/ — /g,' - ').trim();}
+const ctLab=c=>c.works||('عقد '+(c.date||'')).trim();
+const freeCts=co=>Object.values(PV.contracts).filter(c=>!linkedKey(c.id)&&(!co||coOfRec(PV.contractors[c.cid])===co)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+const optH=(v,l)=>`<option value="${escA(v)}">${escA(l)}</option>`;
+function setOpts(el,h,v){if(el._h!==h){el.innerHTML=h;el._h=h;}el.value=v;if(el.selectedIndex<0)el.selectedIndex=0;}
+function pickUI(){const cos=[...new Set(CONTRACTORS.map(coOf))];
+  const pe=pvC.value!==''?CONTRACTORS[+pvC.value]:null;if(pe)pvCoV=coOf(pe);if(!cos.includes(pvCoV))pvCoV='';
+  setOpts($id('pvCo'),optH('','— اختر المقاول —')+cos.map(c=>optH(c,c)).join(''),pvCoV);
+  const ent=co=>CONTRACTORS.filter(c=>coOf(c)===co).map(c=>optH('e:'+c.key,`${labOf(c)} (${en2ar(c.ex.length)} مستخلص)`)).join('');
+  setOpts($id('pvCt'),optH('','— اختر العقد —')+(pvCoV?ent(pvCoV):''),pe?'e:'+pe.key:'');$id('pvCt').disabled=!pvCoV;
+  const ne=nxRaw!==''&&nxRaw!=='__new__'?CONTRACTORS[+nxRaw]:null;if(ne)nxCoV=coOf(ne);else if(nxNew)nxCoV=nxNew.co;else if(nxRaw==='__new__')nxCoV='__new__';
+  const all=[...new Set(cos.concat(Object.values(PV.contractors).map(coOfRec)))].filter(Boolean);if(nxCoV!=='__new__'&&!all.includes(nxCoV))nxCoV='';
+  setOpts($id('nxCo'),optH('','— اختر المقاول —')+all.map(c=>optH(c,c)).join('')+optH('__new__','＋ مقاول جديد…'),nxCoV);
+  const has=nxCoV&&nxCoV!=='__new__';
+  setOpts($id('nxCt'),has?optH('','— اختر العقد —')+ent(nxCoV)+freeCts(nxCoV).map(c=>optH('c:'+c.id,`${ctLab(c)} (عقد محفوظ، لسه من غير مستخلصات)`)).join('')+optH('new','＋ عقد تاني مش محفوظ…'):optH('','—'),ne?'e:'+ne.key:nxNew?(nxNew.ctid?'c:'+nxNew.ctid:'new'):'');$id('nxCt').disabled=!has;}
+function nxPick(raw,nw,co){Object.keys(nxState).forEach(k=>{if(k.indexOf('__new___')===0)delete nxState[k];});if(nxEdit)cancelEdit(true);$id('nxNewName').value='';nxCoV=co;sel.value=raw;nxRaw='';nxNew=nw;buildNX(raw,true);}
+$id('nxCo').addEventListener('change',e=>{const co=e.target.value;if(co==='__new__'){nxPick('__new__',null,co);return;}
+  const L=CONTRACTORS.map((c,i)=>i).filter(i=>coOf(CONTRACTORS[i])===co);nxPick(co&&L.length===1&&!freeCts(co).length?String(L[0]):'',null,co);});
+$id('nxCt').addEventListener('change',e=>{const v=e.target.value,co=nxCoV;if(v.startsWith('e:')){const k=v.slice(2);if(nxEdit)cancelEdit(true);nxPick(String(CONTRACTORS.findIndex(c=>c.key===k)),null,co);}
+  else if(v)nxPick('__new__',{co,ctid:v==='new'?null:v.slice(2)},co);else nxPick('',null,co);});
+$id('pvCo').addEventListener('change',e=>{pvCoV=e.target.value;let b=-1,d='';CONTRACTORS.forEach((c,i)=>{const l=c.ex[c.ex.length-1];if(pvCoV&&coOf(c)===pvCoV&&(b<0||(l&&l.d>d))){b=i;d=l?l.d:'';}});pvC.value=b<0?'':String(b);pvC.dispatchEvent(new Event('change'));});
+$id('pvCt').addEventListener('change',e=>{const k=e.target.value.slice(2);const i=CONTRACTORS.findIndex(c=>c.key===k);pvC.value=i<0?'':String(i);pvC.dispatchEvent(new Event('change'));});
+/* name of the entry a new extract will open */
+function nxNameOf(){const t=$id('nxNewName').value.trim();if(!nxNew)return t;if(!nxNew.ctid)return t?nxNew.co+' — '+t.replace(/ — /g,' - '):'';
+  const b=nxNew.co+' — '+ctLab(PV.contracts[nxNew.ctid]||{}).replace(/ — /g,' - ');let n=b,i=2;while(CONTRACTORS.some(c=>c.name===n))n=b+' ('+en2ar(i++)+')';return n;}
+/* the strip above the table: what the contract is worth, what was billed on it, and which saved contract it follows */
+function refUI(){[['pvRef',pvC.value,pvC.value===''?null:prevCumMap(+pvC.value)],['nxRef',nxRaw,null]].forEach(([id,raw])=>{const box=$id(id);if(raw===''||(raw==='__new__'&&!(nxNew&&nxNew.ctid))||(raw!=='__new__'&&!CONTRACTORS[+raw])){box.innerHTML='';return;}
+    const nw=raw==='__new__',c=nw?null:CONTRACTORS[+raw],ct=nw?PV.contracts[nxNew.ctid]:linkedCt(+raw);if(nw&&!ct){box.innerHTML='';return;}
+    const ex=c?ctot(c):0,val=ct?rowsTot(ct.rows):0;let h=`<span><b style="font-family:inherit">${escA(c?c.name:nxNameOf())}</b></span><span>المنفذ على العقد: <b>${fmt(ex)}</b></span>`;
+    if(val)h+=`<span>قيمة العقد: <b>${fmt(val)}</b></span><span>المتبقي من العقد: <b style="${val-ex<-.5?'color:var(--red)':''}">${fmt(val-ex)}</b> (${(ex/val*100).toFixed(1)}٪ منفذ)</span>`;
+    if(c&&PV.state==='ready'){const co=coOf(c),L=freeCts(co);if(ct)L.unshift(ct);h+=`<span>العقد المرجعي: <select data-lk>${optH('',L.length?'— من غير ربط —':'— مفيش عقد محفوظ للمقاول —')}${L.map(x=>optH(x.id,ctLab(x)+(x.date?' — '+fmtDate(x.date):''))).join('')}</select></span>`;}
+    if(ct&&!val)h+='<span class="w">العقد ده لسه مفيهوش ملحقات، فالحساب ماشي على المقايسة الكاملة.</span>';
+    if(ct&&val&&c){const K=ctItems(ct);let d=0;prevCumMap(+raw).forEach((v,ri)=>{const k=K&&typeof ri==='number'&&K.get(ri);if(k&&v[0]*v[1]&&!near(itRate(+raw,ri,v),k.p,1e-4*Math.max(1,k.p)))d++;});if(d)h+=`<span class="w">${en2ar(d)} بند فئته في العقد غير اللي اتحاسب بيها قبل كده، وهيكمّل بالفئة القديمة.</span>`;}
+    box.innerHTML=`<div class="ctref">${h}</div>`;const s=box.querySelector('[data-lk]');if(s){s.value=ct?ct.id:'';s.onchange=async()=>{const v=s.value;if(v&&!ctItems(PV.contracts[v]))toast('العقد ده لسه مفيهوش ملحقات');if(!await linkSet(c.key,v||null))s.value=ct?ct.id:'';};}});}
+async function linkSet(key,id){try{await pvSave('meta',o=>{o.links=o.links||{};Object.keys(o.links).forEach(k=>{if(id&&o.links[k]===id)delete o.links[k];});if(id)o.links[key]=id;else delete o.links[key];});toast(id?'✓ اتربط العقد بالمستخلصات':'✓ اتفك ربط العقد');return true;}
+  catch(e){console.error('link',e);toast('⚠ ربط العقد متحفظش، اربطه تاني من «العقد المرجعي»');return false;}}
+/* contract data arrived or changed: redraw what depends on it, but not on every poll */
+let LK_SIG='';
+function linkChanged(){const s=JSON.stringify([PV.state==='ready',PV.meta.links,PV.contracts,Object.values(PV.contractors).map(c=>[c.id,c.name])]);if(s===LK_SIG)return;LK_SIG=s;
+  if(nxNew&&nxNew.ctid&&!PV.contracts[nxNew.ctid]){sel.value='';buildNX('',false);}else if(nxRaw!=='')buildNX(nxRaw,false);else{pickUI();refUI();}
+  if(pvC.value!==''&&pvS.value!=='')renderPV();renderCards();renderFullBOQ(document.getElementById('boqSearch').value);try{if(document.getElementById('wpArea').innerHTML)renderWip();}catch(e){}}
+/* create/save: the contract has to be known first, because it sets the rates */
+async function nxGo(){if(CLOUD&&PV.state!=='ready'&&PV.state!=='setup'){toast('⏳ بيراجع بيانات العقد…');pvLoad();for(let i=0;i<50&&!['ready','setup','err'].includes(PV.state);i++)await new Promise(r=>setTimeout(r,200));
+    if(PV.state!=='ready'&&PV.state!=='setup'){toast('⚠ مقدرتش أوصل لبيانات العقد، جرّب تاني');return;}
+    if(nxCt(nxRaw)){toast('المستخلص اتحسب دلوقتي على فئات العقد. راجع القيمة واضغط تاني');return;}}
+  createExtract();}
+function nxFromCt(c){const k=linkedKey(c.id),co=coOfRec(PV.contractors[c.cid]);document.querySelector('.tab[data-v="contractors"]').click();document.querySelector('.subtab[data-s="nx"]').click();
+  if(k)nxPick(String(CONTRACTORS.findIndex(x=>x.key===k)),null,co);else nxPick('__new__',{co,ctid:c.id},co);}
+const ctExec=c=>{const k=linkedKey(c.id),e=k&&CONTRACTORS.find(x=>x.key===k);return e?`<span class="n" style="white-space:nowrap">${fmt(ctot(e))}</span><div style="font-size:12px;color:var(--muted)">${en2ar(e.ex.length)} مستخلص</div>`:'—';};
+/* ---- the settings tab as the source for the other tabs (only while logged in) ---- */
+const recOf=co=>PV.state==='ready'?Object.values(PV.contractors).find(r=>coOfRec(r)===co):null;
+const entsOf=rec=>{const co=coOfRec(rec);return CONTRACTORS.filter(c=>coOf(c)===co);};
+function goSettings(sub){document.querySelector('.tab[data-v="settings"]').click();document.querySelector('.subtab[data-s="'+sub+'"]').click();}
+function goExtracts(ci){document.querySelector('.tab[data-v="contractors"]').click();document.querySelector('.subtab[data-s="prev"]').click();pvC.value=String(ci);pvC.dispatchEvent(new Event('change'));}
+/* contractor card: contract value and shortcuts */
+function cardLink(ci){if(PV.state!=='ready')return '';const c=CONTRACTORS[ci],ct=linkedCt(ci),r=recOf(coOf(c)),v=ct?rowsTot(ct.rows):0;
+  return `<div class="cmeta">${ct?`العقد: ${escA(ctLab(ct))}${v?` — قيمته ${fmt(v)} — المتبقي ${fmt(v-ctot(c))} ج.م`:''} `:''}${r?`<button class="exbtn" data-go="rec" data-id="${escA(r.id)}">بيانات المقاول</button>`:''}${ct?`<button class="exbtn" data-go="ct" data-id="${escA(ct.id)}">العقد</button>`:''}<button class="exbtn" data-go="ex" data-ci="${ci}">المستخلصات بالبنود</button></div>`;}
+function cardWire(card){card.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();const g=b.dataset.go;if(g==='ex')goExtracts(+b.dataset.ci);else if(g==='rec'){goSettings('sc');scOpen(b.dataset.id);}else{goSettings('ct');ctOpen(b.dataset.id);}});}
+/* BOQ item: how much of it is in saved contracts */
+function boqCts(){const m=new Map();if(PV.state==='ready')Object.values(PV.contracts).forEach(c=>{const K=ctItems(c);if(K)K.forEach((r,ri)=>{if(!m.has(ri))m.set(ri,[]);m.get(ri).push([(PV.contractors[c.cid]||{}).name+' — '+ctLab(c),r.q]);});});return m;}
+function boqCtLine(L,q){if(!L)return '';const t=L.reduce((s,x)=>s+x[1],0),ov=q!=null&&t>q+1e-6;return `<div class="outct"${ov?' style="color:var(--red)"':''}>في العقود: ${L.map(x=>escA(x[0])+' ('+fmt2(x[1])+')').join('، ')}${ov?' — أكبر من كمية المقايسة':''}</div>`;}
+
 /* ---------- new extract ---------- */
 const sel=document.getElementById('nxContractor'),nxArea=document.getElementById('nxArea');
 let nxRaw='';const nxState={};
-function buildNX(raw,resetNo){nxRaw=raw;const nameWrap=document.getElementById('nxNewNameWrap');
+function buildNX(raw,resetNo){nxRaw=raw;if(raw!=='__new__')nxNew=null;pickUI();refUI();const K=nxCt(raw);document.getElementById('nxOnlyCtW').style.display=K?'':'none';const nameWrap=document.getElementById('nxNewNameWrap');
   if(raw===''){nameWrap.style.display='none';nxArea.innerHTML='<div class="nx-empty">اختر مقاولاً من القائمة لعرض المقايسة وبدء إدخال المستخلص.</div>';document.getElementById('nxNo').value='';document.getElementById('nxCreate').disabled=true;document.getElementById('nxXls').disabled=true;document.getElementById('nxPrint').disabled=true;updNX();return;}
-  const isNew=(raw==='__new__');nameWrap.style.display=isNew?'':'none';
+  const isNew=(raw==='__new__');nameWrap.style.display=isNew&&!(nxNew&&nxNew.ctid)?'':'none';document.getElementById('nxNewLab').textContent=nxNew?'اسم العقد الجديد':'اسم المقاول الجديد';document.getElementById('nxNewName').placeholder=nxNew?'مثال: أعمال الدهانات':'اكتب اسم المقاول';
   if(resetNo)document.getElementById('nxNo').value=isNew?'١':CONTRACTORS[+raw].next;
   document.getElementById('nxCreate').disabled=false;document.getElementById('nxXls').disabled=false;document.getElementById('nxPrint').disabled=false;
-  const prev=isNew?new Map():prevCumMap(+raw);const execAll=execQtyMap();const only=document.getElementById('nxOnlyRem').checked,onlyCur=document.getElementById('nxOnlyCur').checked;
-  const keep=(only||onlyCur)?new Set(BOQ_ROWS.map((r,ri)=>ri).filter(ri=>{const r=BOQ_ROWS[ri];if(!r.it)return false;const st=nxState[raw+'_'+ri];
-    if(onlyCur&&!(st&&(st.q!==''||st.p!=='')))return false;if(only&&(r.q!=null?r.q:0)-(execAll.get(ri)||0)<=1e-6)return false;return true;})):null;const H=keep?headsFor([...keep]):null;
+  const prev=isNew?new Map():prevCumMap(+raw);const execAll=execQtyMap();const only=document.getElementById('nxOnlyRem').checked,onlyCur=document.getElementById('nxOnlyCur').checked,onlyCt=!!K&&document.getElementById('nxOnlyCt').checked;
+  const keep=(only||onlyCur||onlyCt)?new Set(BOQ_ROWS.map((r,ri)=>ri).filter(ri=>{const r=BOQ_ROWS[ri];if(!r.it)return false;const st=nxState[raw+'_'+ri];
+    if(onlyCur&&!(st&&(st.q!==''||st.p!=='')))return false;if(only&&nxRem(K,ri,prev,execAll)<=1e-6)return false;if(onlyCt&&!K.has(ri)&&!prev.has(ri)&&!(st&&(st.q!==''||st.p!=='')))return false;return true;})):null;const H=keep?headsFor([...keep]):null;
   const head=`<div class="fbwrap"><table class="fboq"><thead><tr>
     <th style="width:58px">رقم بند المقايسة</th><th>اسم البند</th><th style="width:70px">الفئة</th>
     <th style="width:96px">الكميات المتبقية</th><th style="width:74px">كمية سابقة</th><th style="width:74px">كمية حالية</th><th style="width:90px">إجمالي الكمية</th>
@@ -680,17 +778,17 @@ function buildNX(raw,resetNo){nxRaw=raw;const nameWrap=document.getElementById('
   let out='';
   BOQ_ROWS.forEach((r,ri)=>{const cls=rowClass(r);
     if(cls!=='it'){if(keep&&!H.has(ri))return;out+=`<tr class="${cls}"><td class="n">${r.a||''}</td><td colspan="10"><div class="idesc">${r.d}</div></td></tr>`;return;}
-    const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1],totQ=r.q!=null?r.q:0,remaining=totQ-(execAll.get(ri)||0);
+    const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1],remaining=nxRem(K,ri,prev,execAll);
     if(keep&&!keep.has(ri))return;const st=nxState[raw+'_'+ri]||{q:'',p:''};
-    out+=`<tr class="it" data-ri="${ri}"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}</div></td><td class="n">${r.p!=null?fmt2(r.p):''}</td>
+    out+=`<tr class="it" data-ri="${ri}"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}${K&&!K.has(ri)?' <span class="outct">(مش في العقد)</span>':''}</div></td><td class="n">${r.p!=null?fmt2(nxRate(raw,ri,prev)):''}</td>
       <td class="rem n" data-rem>${fmt2(remaining)}</td><td class="prev n">${fmt2(pQ)}</td><td class="calc n" data-curq>0</td>
       <td><input class="qty" data-totq inputmode="decimal" value="${st.q}" placeholder="${fmt2(pQ)}"></td>
       <td class="prev pct">${(pP*100).toFixed(0)}٪</td><td class="calc pct" data-curp>0٪</td>
       <td><input class="qty" data-totp inputmode="decimal" value="${st.p}" placeholder="${(pP*100).toFixed(0)}"></td>
       <td class="tot n" data-itemtot>0</td></tr>`;});
   nxArea.innerHTML=head+out+'</tbody></table></div>';
-  nxArea.querySelectorAll('tr.it').forEach(tr=>{const ri=+tr.dataset.ri,r=BOQ_ROWS[ri];const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1],totQ=r.q!=null?r.q:0,price=r.p||0;
-    const inQ=tr.querySelector('[data-totq]'),inP=tr.querySelector('[data-totp]'),curQ=tr.querySelector('[data-curq]'),curP=tr.querySelector('[data-curp]'),rem=tr.querySelector('[data-rem]'),itot=tr.querySelector('[data-itemtot]');const rem0=totQ-(execAll.get(ri)||0);
+  nxArea.querySelectorAll('tr.it').forEach(tr=>{const ri=+tr.dataset.ri,r=BOQ_ROWS[ri];const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1],price=nxRate(raw,ri,prev);
+    const inQ=tr.querySelector('[data-totq]'),inP=tr.querySelector('[data-totp]'),curQ=tr.querySelector('[data-curq]'),curP=tr.querySelector('[data-curp]'),rem=tr.querySelector('[data-rem]'),itot=tr.querySelector('[data-itemtot]');const rem0=nxRem(K,ri,prev,execAll);
     function rc(){nxState[raw+'_'+ri]={q:inQ.value,p:inP.value};
       const tq=inQ.value===''?null:parseFloat(inQ.value),tp=inP.value===''?null:parseFloat(inP.value)/100;
       const eQ=tq!=null?tq:pQ,eP=tp!=null?tp:(pP>0?pP:1);
@@ -702,7 +800,7 @@ let nxCurVal=0;
 function nxSame(raw,ri){if(!nxEdit)return null;const a=nxEdit.pre[ri],b=nxState[raw+'_'+ri];return a&&b&&a.q===b.q&&a.p===b.p?a.o:null;}
 function nxCumT(raw,ri,q,p,price){const o=nxSame(raw,ri);return o?o[2]:q*p*price;}
 function updNX(){let count=0,val=0;const raw=nxRaw;const isNew=(raw==='__new__');const prev=(raw===''||isNew)?new Map():prevCumMap(+raw);
-  document.querySelectorAll('#nxArea tr.it').forEach(tr=>{const ri=+tr.dataset.ri,r=BOQ_ROWS[ri];const price=r.p||0;const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1];
+  document.querySelectorAll('#nxArea tr.it').forEach(tr=>{const ri=+tr.dataset.ri,r=BOQ_ROWS[ri];const price=nxRate(raw,ri,prev);const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1];
     const inQ=tr.querySelector('[data-totq]'),inP=tr.querySelector('[data-totp]');
     if((inQ&&inQ.value!=='')||(inP&&inP.value!=='')){count++;const tq=inQ.value===''?null:parseFloat(inQ.value),tp=inP.value===''?null:parseFloat(inP.value)/100;
       const eQ=tq!=null?tq:pQ,eP=tp!=null?tp:(pP>0?pP:1);val+=nxCumT(raw,ri,eQ,eP,price)-(pv[2]||0);}});
@@ -710,22 +808,26 @@ function updNX(){let count=0,val=0;const raw=nxRaw;const isNew=(raw==='__new__')
 sel.addEventListener('change',e=>{if(nxEdit&&e.target.value!==String(nxEdit.ci)){cancelEdit(true);sel.value=e.target.value;}buildNX(e.target.value,true);});
 document.getElementById('nxOnlyRem').addEventListener('change',()=>{if(nxRaw!=='')buildNX(nxRaw,false);});
 document.getElementById('nxOnlyCur').addEventListener('change',()=>{if(nxRaw!=='')buildNX(nxRaw,false);});
+document.getElementById('nxOnlyCt').addEventListener('change',()=>{if(nxRaw!=='')buildNX(nxRaw,false);});
 
 function nxDateSet(v){const w=document.getElementById('nxDateP');const [y,m,d]=(v||'').split('-');w.querySelector('[data-dp=y]').value=y||'';w.querySelector('[data-dp=m]').value=m||'';w.querySelector('[data-dp=d]').value=d||'';}
 function nxDateParts(){const w=document.getElementById('nxDateP');return ['y','m','d'].map(k=>w.querySelector(`[data-dp=${k}]`).value.trim());}
 function nxDateGet(){const [y,m,d]=nxDateParts();if(y.length!==4||!m||!d)return '';const mm=+m,dd=+d;if(mm<1||mm>12||dd<1||dd>31)return '';return `${y}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;}
 function nxDatePartial(){const p=nxDateParts();return p.some(x=>x!=='')&&!nxDateGet();}
 function createExtract(){const raw=sel.value;if(raw===''){toast('اختر المقاول أولاً');return;}
-  const isNew=(raw==='__new__');let ci=isNew?-1:+raw;let name=isNew?document.getElementById('nxNewName').value.trim():CONTRACTORS[ci].name;
-  if(isNew&&!name){toast('اكتب اسم المقاول الجديد');return;}
+  const isNew=(raw==='__new__');let ci=isNew?-1:+raw;const nw=isNew?nxNew:null;let name=isNew?nxNameOf():CONTRACTORS[ci].name;
+  if(isNew&&!name){toast(nw?'اكتب اسم العقد الجديد':'اكتب اسم المقاول الجديد');return;}
+  if(isNew&&CONTRACTORS.some(c=>c.name===name)){toast('في عقد متسجل بنفس الاسم «'+name+'»، اختاره من القايمة أو اكتب اسم تاني');return;}
   const no=document.getElementById('nxNo').value.trim()||'١';const date=nxDateGet()||new Date().toISOString().slice(0,10);if(nxDatePartial()){toast('اكتب التاريخ كامل (سنة/شهر/يوم) أو سيبه فاضي');return;}const tax=parseFloat(document.getElementById('nxTax').value)/100;
   const prev=isNew?new Map():prevCumMap(ci);const entered=[];let value=0;
   BOQ_ROWS.forEach((r,ri)=>{if(!r.it)return;const st=nxState[raw+'_'+ri];if(!st||(st.q===''&&st.p===''))return;
-    const price=r.p||0;const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1];
+    const price=nxRate(raw,ri,prev);const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1];
     const tq=st.q===''?null:parseFloat(st.q),tp=st.p===''?null:parseFloat(st.p)/100;const eQ=tq!=null?tq:pQ,eP=tp!=null?tp:(pP>0?pP:1);
     const o=nxSame(raw,ri);const cumT=o?o[2]:eQ*eP*price;value+=cumT-(pv[2]||0);entered.push(o?[ri,o[0],o[1],o[2]]:[ri,eQ,eP,cumT]);});
   if(entered.length===0){toast('لم تُدخل أي كميات أو نسب');return;}
   if(entered.some(x=>x.some(n=>!isFinite(n)))){toast('في رقم مكتوب غلط — راجع الكميات والنسب');return;}
+  const K=nxCt(raw),ov=K?entered.filter(([ri,q])=>K.has(ri)&&q>K.get(ri).q*1.1+1e-6&&!nxSame(raw,ri)):[];
+  if(ov.length&&!confirm('البنود دي عدّت كمية العقد بأكتر من ١٠٪:\n'+ov.slice(0,12).map(([ri,q])=>'• '+(BOQ_ROWS[ri].a||'')+': '+fmt2(q)+' من '+fmt2(K.get(ri).q)).join('\n')+(ov.length>12?'\n…':'')+'\n\nتكمّل؟'))return;
   const map=new Map();if(!isNew){const mt=MATRIX[ci];if(mt&&mt.s.length)mt.s[mt.s.length-1].it.forEach(([ri,q,p,t])=>map.set(ri,[q,p,t]));}
   entered.forEach(([ri,q,p,t])=>map.set(ri,[q,p,t]));
   /* an edited extract may carry a deleted item, which the editor cannot show: ask instead of dropping it silently */
@@ -734,14 +836,14 @@ function createExtract(){const raw=sel.value;if(raw===''){toast('اختر الم
   const snapItems=[...map.entries()].map(([ri,a])=>[ri,a[0],a[1],a[2]]);const snapTot=snapItems.reduce((s,x)=>s+x[3],0);
   if(nxEdit){saveEdit(no,date,tax,snapItems,snapTot);return;}
   const uid=Date.now();const exEntry={no,d:date,v:value,t:tax,u:1,uid};
-  if(isNew){const key='c'+Date.now();const color=PALETTE[CONTRACTORS.length%PALETTE.length];CONTRACTORS.push({key,name,color,next:incNo(no),ex:[exEntry],u:1});MATRIX.push({k:key,s:[{l:no,d:date,tot:snapTot,it:snapItems,uid}]});}
+  if(isNew){const key='c'+Date.now();const color=PALETTE[CONTRACTORS.length%PALETTE.length];CONTRACTORS.push({key,name,color,next:incNo(no),ex:[exEntry],u:1});MATRIX.push({k:key,s:[{l:no,d:date,tot:snapTot,it:snapItems,uid}]});if(nw&&nw.ctid)linkSet(key,nw.ctid);}
   else{const c=CONTRACTORS[ci];c.ex.push(exEntry);c.next=incNo(no);MATRIX[ci].s.push({l:no,d:date,tot:snapTot,it:snapItems,uid});}
   saveUser();
   Object.keys(nxState).forEach(k=>{if(k.indexOf(raw+'_')===0)delete nxState[k];});
   recompute();renderAll();
   sel.value='';document.getElementById('nxNewNameWrap').style.display='none';document.getElementById('nxNewName').value='';buildNX('',false);
   refreshAn();toast('✓ تم إنشاء مستخلص «'+no+'» للمقاول «'+name+'» وحفظه وإضافته لكل التقارير');}
-document.getElementById('nxCreate').addEventListener('click',()=>needAuth(createExtract));
+document.getElementById('nxCreate').addEventListener('click',()=>needAuth(nxGo));
 
 /* ---------- saved (user-created) extracts: edit / delete ---------- */
 const LS_KEY='sawary_user_extracts_v1',XL_LS='sawary_xl_edits_v1';let nxEdit=null;
@@ -849,14 +951,14 @@ function printTable(table,title,summ){const clone=table.cloneNode(true);clone.qu
   const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return;}
   w.document.write(`<html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;padding:18px;color:#132330}h2{font-size:16px;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:10.5px}th,td{border:1px solid #999;padding:4px 6px;text-align:right;vertical-align:top}th{background:#1B4965;color:#fff}tr:nth-child(even) td{background:#f4f6f4}tr.sub td,tr.grand td{background:#eee;font-weight:bold}tr.h0 td,tr.h1 td,tr.h2 td{background:#DCE6EE;font-weight:bold}td.chg{background:#FFE699 !important;color:#7F4F00;font-weight:bold}.smw{display:flex;align-items:flex-start;justify-content:space-between;gap:30px;margin-top:18px;page-break-inside:avoid}.smw table.sm{width:42%;font-size:11.5px}table.sm td.v{text-align:left;direction:ltr;white-space:nowrap}table.sm tr.net td{background:#FFE699 !important;font-weight:bold}@page{size:A4 landscape;margin:10mm}</style></head><body dir="rtl"><h2>${esc(title)}</h2>${clone.outerHTML}${summ?summPrint(summ):''}</body></html>`);
   w.document.close();w.focus();setTimeout(()=>w.print(),350);}
-function nxExportRows(){const raw=nxRaw;const isNew=(raw==='__new__');const prev=isNew?new Map():prevCumMap(+raw);const execAll=execQtyMap();
-  const info=new Map();BOQ_ROWS.forEach((r,ri)=>{if(!r.it)return;const price=r.p||0;const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1];const st=nxState[raw+'_'+ri];const ent=st&&(st.q!==''||st.p!=='');
+function nxExportRows(){const raw=nxRaw;const K=nxCt(raw);const isNew=(raw==='__new__');const prev=isNew?new Map():prevCumMap(+raw);const execAll=execQtyMap();
+  const info=new Map();BOQ_ROWS.forEach((r,ri)=>{if(!r.it)return;const price=nxRate(raw,ri,prev);const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1];const st=nxState[raw+'_'+ri];const ent=st&&(st.q!==''||st.p!=='');
     const tq=ent&&st.q!==''?parseFloat(st.q):null,tp=ent&&st.p!==''?parseFloat(st.p)/100:null;const eQ=tq!=null?tq:pQ,eP=tp!=null?tp:(pP>0?pP:(ent?1:0));
-    const hasAny=ent||Math.abs(pQ)>1e-6||Math.abs(pP)>1e-6;if(hasAny)info.set(ri,{pQ,pP,eQ,eP,tot:eQ*(eP||0)*price,rem:(r.q!=null?r.q:0)-(execAll.get(ri)||0)-(eQ-pQ)});});
+    const hasAny=ent||Math.abs(pQ)>1e-6||Math.abs(pP)>1e-6;if(hasAny)info.set(ri,{pQ,pP,eQ,eP,tot:eQ*(eP||0)*price,price,rem:nxRem(K,ri,prev,execAll)-(eQ-pQ)});});
   const H=headsFor([...info.keys()]);let out='';
   BOQ_ROWS.forEach((r,ri)=>{const cls=rowClass(r);if(cls!=='it'){if(!H.has(ri))return;out+=`<tr class="${cls}"><td class="n">${r.a||''}</td><td colspan="10">${r.d}</td></tr>`;return;}
     const x=info.get(ri);if(!x)return;const cq=x.eQ-x.pQ,cp=x.eP-x.pP;
-    out+=`<tr class="it"><td>${r.a||''}</td><td>${r.d}</td><td>${r.p!=null?fmt2(r.p):''}</td><td>${fmt2(x.rem)}</td><td>${fmt2(x.pQ)}</td><td class="${Math.abs(cq)>1e-9?'chg':''}">${fmt2(cq)}</td><td>${fmt2(x.eQ)}</td>
+    out+=`<tr class="it"><td>${r.a||''}</td><td>${r.d}</td><td>${r.p!=null?fmt2(x.price):''}</td><td>${fmt2(x.rem)}</td><td>${fmt2(x.pQ)}</td><td class="${Math.abs(cq)>1e-9?'chg':''}">${fmt2(cq)}</td><td>${fmt2(x.eQ)}</td>
       <td>${(x.pP*100).toFixed(0)}٪</td><td class="${Math.abs(cp)>1e-9?'chg':''}">${(cp*100).toFixed(1)}٪</td><td>${(x.eP*100).toFixed(0)}٪</td><td>${fmt(x.tot)}</td></tr>`;});
   return out;}
 function tableFromRows(srcTable,bodyHtml){const t=document.createElement('table');t.className=srcTable.className;t.innerHTML=srcTable.querySelector('thead').outerHTML+'<tbody>'+bodyHtml+'</tbody>';return t;}
@@ -882,7 +984,7 @@ function summXls(S,ncol){const lw=Math.min(2,Math.max(1,ncol-6)),rw=2;const gap=
 function summPrint(S){const tb=(t,rows)=>`<table class="sm"><thead><tr><th colspan="2">${t}</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${i===rows.length-1?'net':''}"><td>${esc(x[0])}</td><td class="v">${fmt(x[1])}</td></tr>`).join('')}</tbody></table>`;
   return `<div class="smw">${tb('ملخص المستخلص (تراكمي)',S.L)}${tb('ملخص المستخلص الحالي',S.R)}</div>`;}
 function pvMeta(){const c=CONTRACTORS[+pvC.value];const sn=MATRIX[+pvC.value].s[+pvS.value];return {t:`مستخلص ${sn.l} — ${c.name} — ${fmtDate(sn.d)}`,f:`مستخلص_${(c.name)}_${sn.l}`.replace(/\s+/g,'_')};}
-function nxMeta(){const isNew=(nxRaw==='__new__');const name=isNew?(document.getElementById('nxNewName').value.trim()||'مقاول جديد'):CONTRACTORS[+nxRaw].name;const no=document.getElementById('nxNo').value||'';const nw=nxEdit?'':' جديد';return {t:`مستخلص${nw} رقم ${no} — ${name}`,f:`مستخلص${nw}_${name}_${no}`.replace(/\s+/g,'_')};}
+function nxMeta(){const isNew=(nxRaw==='__new__');const name=isNew?(nxNameOf()||'مقاول جديد'):CONTRACTORS[+nxRaw].name;const no=document.getElementById('nxNo').value||'';const nw=nxEdit?'':' جديد';return {t:`مستخلص${nw} رقم ${no} — ${name}`,f:`مستخلص${nw}_${name}_${no}`.replace(/\s+/g,'_')};}
 document.getElementById('pvXls').addEventListener('click',()=>{const tb=pvArea.querySelector('table');if(!tb)return;const m=pvMeta();exportTableFromRows(tb,pvRows(+pvC.value,+pvS.value,'any').out,m.f+'.xls',m.t,pvSumm());});
 document.getElementById('pvPrint').addEventListener('click',()=>{const tb=pvArea.querySelector('table');if(!tb)return;const m=pvMeta();printTable(tableFromRows(tb,pvRows(+pvC.value,+pvS.value,'any').out),m.t,pvSumm());});
 document.getElementById('nxXls').addEventListener('click',()=>{const tb=nxArea.querySelector('table');if(!tb)return;const m=nxMeta();updNX();exportTableFromRows(tb,nxExportRows(),m.f+'.xls',m.t,nxSumm());});
@@ -1009,7 +1111,7 @@ function renderData(){const rows=dataFiltered();const groups=dtSort(dataGroups(r
     body+=`<tr class="dx"><td><span class="tg ${op?'open':''}" data-k="${g.k}">◀</span>${g.no}</td><td><span style="background:${g.col};display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px"></span>${g.c}</td><td class="n">${fmtDate(g.d)}</td><td class="n">${fmt(g.v)}</td><td class="n">${fmt(g.v*g.t)} <span class="taxpill ${g.t===.05?'tax5':'tax14'}">${Math.round(g.t*100)}٪</span></td><td class="n">${fmt(g.v*(1+g.t))}</td></tr>`;
     if(!op)return;const secs=[...g.secs.values()];if(numK)secs.sort((a,b)=>(a.v-b.v)*DT_SORT.dir);secs.forEach(s=>{const sk=g.k+'||'+s.l,so=DT_OPEN.has(sk);
       body+=`<tr class="ds"><td colspan="3"><span class="tg ${so?'open':''}" data-k="${sk}">◀</span>${s.l} <span style="color:var(--muted);font-size:12px">(${en2ar(s.items.length)} بند)</span></td><td class="n">${fmt(s.v)}</td><td class="n">${fmt(s.v*g.t)}</td><td class="n">${fmt(s.v*(1+g.t))}</td></tr>`;
-      if(so)(numK?[...s.items].sort((a,b)=>(a.dv-b.dv)*DT_SORT.dir):s.items).forEach(x=>{const r=BOQ_ROWS[x.ri];body+=`<tr class="di"><td colspan="3"><span class="n" style="color:var(--muted);margin-inline-end:6px">${r.a||''}</span>${r.d} <span style="color:var(--muted)">— كمية حالية ${fmt2(x.dq)} ${r.u||''} × ${r.p!=null?fmt2(r.p):''}${Math.abs(x.dp)>1e-6?' — نسبة '+(x.dp*100).toFixed(0)+'٪':''}</span></td><td class="n">${fmt(x.dv)}</td><td class="n">${fmt(x.dv*g.t)}</td><td class="n">${fmt(x.dv*(1+g.t))}</td></tr>`;});});});
+      if(so)(numK?[...s.items].sort((a,b)=>(a.dv-b.dv)*DT_SORT.dir):s.items).forEach(x=>{const r=BOQ_ROWS[x.ri];body+=`<tr class="di"><td colspan="3"><span class="n" style="color:var(--muted);margin-inline-end:6px">${r.a||''}</span>${r.d} <span style="color:var(--muted)">— كمية حالية ${fmt2(x.dq)} ${r.u||''} × ${r.p!=null?fmt2(itRate(g.ci,x.ri,prevCumMap(g.ci).get(x.ri))):''}${Math.abs(x.dp)>1e-6?' — نسبة '+(x.dp*100).toFixed(0)+'٪':''}</span></td><td class="n">${fmt(x.dv)}</td><td class="n">${fmt(x.dv*g.t)}</td><td class="n">${fmt(x.dv*(1+g.t))}</td></tr>`;});});});
   body+=`<tr class="sub"><td colspan="3">الإجمالي</td><td class="n">${fmt(sv)}</td><td class="n">${fmt(st)}</td><td class="n">${fmt(sv+st)}</td></tr>`;
   document.getElementById('dtArea').innerHTML=`<div class="fbwrap"><table class="fboq" id="dtTable"><thead><tr>${[["no","رقم المستخلص",130],["c","المقاول",0],["d","التاريخ",110],["v","القيمة",130],["vat","ض.ق.م",150],["tot","الإجمالي شامل ض.ق.م",150]].map(([k,l,w])=>`<th data-sk="${k}" style="cursor:pointer;user-select:none;${w?"width:"+w+"px":""}" title="اضغط للترتيب">${l} <span style="opacity:${DT_SORT.k===k?1:.35}">${DT_SORT.k===k?(DT_SORT.dir>0?"▲":"▼"):"⇅"}</span></th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
   document.querySelectorAll('#dtTable th[data-sk]').forEach(th=>th.onclick=()=>{const k=th.dataset.sk;DT_SORT=DT_SORT.k===k?{k,dir:-DT_SORT.dir}:{k,dir:['v','vat','tot'].includes(k)?-1:1};renderData();});
@@ -1052,7 +1154,7 @@ function wpDel(id){if(CLOUD&&!AUTH){needAuth(()=>wpDel(id));return;}const x=wipE
   if(id.indexOf('u')===0)o.added=o.added.filter(e=>e.id!==id);else{o.deleted.push(id);delete o.edited[id];}wipSaveStore(o);if(WP_EDIT===id)wpClear();renderWip();toast('🗑 تم حذف القيد');}
 function wipFiltered(){const q=document.getElementById('wpQ').value.trim(),f=dpVal('wpFrom'),t=dpVal('wpTo');const m=qMatcher(q,true);return wipEntries().filter(x=>m(x)&&(!f||x.d>=f)&&(!t||x.d<=t));}
 function renderWip(){const all=wipEntries();document.getElementById('wpWList').innerHTML=[...new Set(all.map(x=>x.w).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
-  document.getElementById('wpSList').innerHTML=[...new Set(all.map(x=>x.s).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
+  document.getElementById('wpSList').innerHTML=[...new Set(all.map(x=>x.s).concat(Object.values(PV.contractors).map(c=>c.name)).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
   const rows=wipFiltered();const K=WP_SORT.k,D=WP_SORT.dir;const kv=x=>K==='t'?(x.v||0)+(x.vat||0):K==='v'||K==='vat'?(x[K]||0):(x[K]||'');
   rows.sort((a,b)=>{const p=kv(a),q=kv(b);let r=typeof p==='string'?p.localeCompare(q,'ar'):p-q;if(!r)r=(a.d<b.d?-1:a.d>b.d?1:0)||(a.w||'').localeCompare(b.w||'','ar');return r*D;});
   let sv=0,st=0;rows.forEach(x=>{sv+=x.v||0;st+=x.vat||0;});document.getElementById('wpCount').textContent=en2ar(rows.length);document.getElementById('wpSum').textContent=fmt(sv);document.getElementById('wpSumVat').textContent=fmt(st);document.getElementById('wpSumTot').textContent=fmt(sv+st);
@@ -1292,8 +1394,6 @@ function cloudInit(){if(!CLOUD)return;cloudUI();clSync();setInterval(()=>{if(doc
    Rows: contractors {id:{…}}, contracts {id:{cid,date,works,months,rows:[{h:1,a,d}|{id,a,d,u,q,p}]}}. */
 const PV_URL=SB_URL+'/rest/v1/private_stores';
 const PV={state:'out',v:{},contractors:{},contracts:{},meta:{},tpl:null};/* state: out | load | ready | setup | err */
-const $id=i=>document.getElementById(i);
-const escA=s=>esc(String(s==null?'':s)).replace(/"/g,'&quot;');
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const SC_F=[['name','اسم الشركة / المقاول *','مثال: شركة … للمقاولات'],['cr','رقم السجل التجاري'],['croff','مكتب السجل التجاري','مثال: الإسكندرية'],['tax','رقم التسجيل الضريبي'],['addr','مقر الشركة'],
   ['rep','اسم ممثل الشركة في التوقيع'],['cap','صفته','مثال: رئيس مجلس الإدارة'],['nid','رقمه القومي'],['res','محل إقامته'],['tel','التليفون (مش بيظهر في العقد)'],['n','ملاحظات (مش بتظهر في العقد)']];
@@ -1334,7 +1434,7 @@ async function pvTry(btn,fn){if(btn.disabled)return;btn.disabled=true;try{return
 function pvAuthChanged(){if(AUTH){pvLoad();return;}
   Object.assign(PV,{state:'out',v:{},contractors:{},contracts:{},meta:{},tpl:null});SC_CUR=null;CT=null;AX=null;$id('ax').style.display='none';$id('scForm').style.display=$id('ctForm').style.display='none';$id('scForm').innerHTML=$id('axBody').innerHTML='';
   ['ctW','ctM'].forEach(i=>$id(i).value='');$id('ctInfo').innerHTML='';pvUI();}
-function pvUI(){const ok=PV.state==='ready';document.querySelectorAll('#settings .stbody').forEach(x=>x.style.display=ok?'':'none');
+function pvUI(){linkChanged();const ok=PV.state==='ready';document.querySelectorAll('#settings .stbody').forEach(x=>x.style.display=ok?'':'none');
   const M={out:['🔐 بيانات المقاولين والعقود سرية، سجّل الدخول علشان تشوفها','دخول'],load:['⏳ بيحمّل البيانات…'],setup:['قاعدة البيانات ناقصها خطوة واحدة: شغّل ملف contracts-setup.sql في Supabase (SQL Editor)، وبعدها اضغط «جرّب تاني»','جرّب تاني'],err:['⚠ مفيش اتصال بقاعدة البيانات','جرّب تاني']}[CLOUD?PV.state:'setup'];
   $id('stGate').innerHTML=ok?'':`<div class="nx-empty">${M[0]}${M[1]?`<div style="margin-top:14px"><button class="btn" id="stGo" style="display:inline-flex">${M[1]}</button></div>`:''}</div>`;
   const b=$id('stGo');if(b)b.onclick=()=>AUTH?pvLoad():loginBox(null);
@@ -1348,10 +1448,10 @@ const scMissing=c=>SC_REQ.filter(([k])=>!c[k]).map(([,l])=>l.replace(' *',''));
 function renderSC(){const ws=arNorm($id('scQ').value).split(' ').filter(Boolean);const all=Object.values(PV.contractors).sort(byName);
   const L=all.filter(c=>{const h=arNorm(SC_F.map(([k])=>c[k]||'').join(' '));return ws.every(w=>h.includes(w));});
   $id('scList').innerHTML=!L.length?`<div class="nx-empty">${all.length?'مفيش مقاول مطابق للبحث.':'لسه مفيش مقاولين. اضغط «＋ إضافة مقاول» وابدأ.'}</div>`:
-    `<div class="fbwrap"><table class="fboq"><thead><tr><th>المقاول</th><th>السجل التجاري</th><th>التسجيل الضريبي</th><th>ممثل الشركة</th><th>العقود</th><th></th></tr></thead><tbody>${L.map(c=>{const m=scMissing(c),n=Object.values(PV.contracts).filter(x=>x.cid===c.id).length;
-      return `<tr class="it"><td><b>${escA(c.name)}</b>${m.length?`<div style="font-size:12px;color:var(--amber-d)" title="${escA(m.join('، '))}">ناقص ${en2ar(m.length)} من بيانات العقد</div>`:''}</td><td>${escA(c.cr)}</td><td>${escA(c.tax)}</td><td>${escA(c.rep)}</td><td>${n?`<button class="exbtn" data-sc="list" data-id="${escA(c.id)}" title="عرض عقود المقاول">${en2ar(n)} ${n===1?'عقد':'عقود'} ◀</button>`:'—'}</td>
+    `<div class="fbwrap"><table class="fboq"><thead><tr><th>المقاول</th><th>السجل التجاري</th><th>التسجيل الضريبي</th><th>ممثل الشركة</th><th>العقود</th><th>المستخلصات (ج.م)</th><th></th></tr></thead><tbody>${L.map(c=>{const m=scMissing(c),n=Object.values(PV.contracts).filter(x=>x.cid===c.id).length;
+      return `<tr class="it"><td><b>${escA(c.name)}</b>${m.length?`<div style="font-size:12px;color:var(--amber-d)" title="${escA(m.join('، '))}">ناقص ${en2ar(m.length)} من بيانات العقد</div>`:''}</td><td>${escA(c.cr)}</td><td>${escA(c.tax)}</td><td>${escA(c.rep)}</td><td>${n?`<button class="exbtn" data-sc="list" data-id="${escA(c.id)}" title="عرض عقود المقاول">${en2ar(n)} ${n===1?'عقد':'عقود'} ◀</button>`:'—'}</td><td>${(E=>E.length?`<button class="exbtn" data-sc="ex" data-id="${escA(c.id)}" title="عرض المستخلصات">${fmt(E.reduce((s,e)=>s+ctot(e),0))} ◀</button>`:'—')(entsOf(c))}</td>
       <td style="white-space:nowrap"><button class="exbtn" data-sc="edit" data-id="${escA(c.id)}">✎ تعديل</button><button class="exbtn" data-sc="ct" data-id="${escA(c.id)}">＋ عقد</button><button class="exbtn del" data-sc="del" data-id="${escA(c.id)}">🗑 حذف</button></td></tr>`;}).join('')}</tbody></table></div>`;
-  $id('scList').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(b.dataset.sc==='edit')scOpen(id);else if(b.dataset.sc==='list'){$id('ctF').value=id;renderCT();document.querySelector('.subtab[data-s="ct"]').click();}else if(b.dataset.sc==='ct'){document.querySelector('.subtab[data-s="ct"]').click();ctOpen(null,id);}else scDel(id,b);});}
+  $id('scList').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(b.dataset.sc==='edit')scOpen(id);else if(b.dataset.sc==='ex'){const E=entsOf(PV.contractors[id]);if(E.length){goExtracts(CONTRACTORS.indexOf(E[0]));$id('pvCo').dispatchEvent(new Event('change'));}}else if(b.dataset.sc==='list'){$id('ctF').value=id;renderCT();document.querySelector('.subtab[data-s="ct"]').click();}else if(b.dataset.sc==='ct'){document.querySelector('.subtab[data-s="ct"]').click();ctOpen(null,id);}else scDel(id,b);});}
 const scRead=()=>{const o={};SC_F.forEach(([k])=>o[k]=$id('sc_'+k).value.trim());return o;};
 const scDirty=()=>!!SC_CUR&&JSON.stringify(scRead())!==SC_CUR.t0;
 function scOpen(id){if(scDirty()&&!confirm('في بيانات مقاول متحفظتش. تكمّل من غير حفظ؟'))return;const c=id?PV.contractors[id]:{};if(!c)return;
@@ -1379,10 +1479,10 @@ function renderCT(){if(CT)ctOptions($id('ctC').value);
   const F=$id('ctF'),all=Object.values(PV.contracts),fv=F.value,cn=id=>all.filter(x=>x.cid===id).length;
   F.innerHTML=`<option value="">كل المقاولين (${en2ar(all.length)})</option>`+Object.values(PV.contractors).filter(c=>cn(c.id)).sort(byName).map(c=>`<option value="${escA(c.id)}">${escA(c.name)} (${en2ar(cn(c.id))})</option>`).join('');F.value=fv;if(F.selectedIndex<0)F.value='';
   const L=all.filter(c=>!F.value||c.cid===F.value).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.at).localeCompare(String(a.at)));
-  $id('ctList').innerHTML=!L.length?'<div class="nx-empty">لسه مفيش عقود محفوظة.</div>':`<div class="fbwrap"><table class="fboq"><thead><tr><th>المقاول</th><th>الأعمال</th><th>التاريخ</th><th>المدة</th><th>البنود</th><th>قيمة العقد (ج.م)</th><th></th></tr></thead><tbody>${L.map(c=>`<tr class="it"><td><b>${escA((PV.contractors[c.cid]||{}).name)}</b></td><td>${escA(c.works)}</td><td class="n">${escA(fmtDate(c.date))}</td><td>${c.months?escA(c.months)+' شهر':''}</td><td>${en2ar(rowsN(c.rows))}</td><td class="n">${fmt2(rowsTot(c.rows))}</td>
-    <td style="white-space:nowrap">${[['edit','✎ فتح'],['ax','📎 ملحقات العقد'],['view','👁 معاينة'],['word','⬇ Word']].map(([a,l])=>`<button class="exbtn" data-ct="${a}" data-id="${escA(c.id)}">${l}</button>`).join('')}<button class="exbtn del" data-ct="del" data-id="${escA(c.id)}">🗑 حذف</button></td></tr>`).join('')}${L.length>1?`<tr class="sub"><td colspan="5">إجمالي ${en2ar(L.length)} عقود</td><td class="n">${fmt2(L.reduce((s,c)=>s+rowsTot(c.rows),0))}</td><td></td></tr>`:''}</tbody></table></div>`;
+  $id('ctList').innerHTML=!L.length?'<div class="nx-empty">لسه مفيش عقود محفوظة.</div>':`<div class="fbwrap"><table class="fboq"><thead><tr><th>المقاول</th><th>الأعمال</th><th>التاريخ</th><th>المدة</th><th>البنود</th><th>قيمة العقد (ج.م)</th><th>المستخلصات (ج.م)</th><th></th></tr></thead><tbody>${L.map(c=>`<tr class="it"><td><b>${escA((PV.contractors[c.cid]||{}).name)}</b></td><td>${escA(c.works)}</td><td class="n">${escA(fmtDate(c.date))}</td><td>${c.months?escA(c.months)+' شهر':''}</td><td>${en2ar(rowsN(c.rows))}</td><td class="n">${fmt2(rowsTot(c.rows))}</td><td>${ctExec(c)}</td>
+    <td style="white-space:nowrap">${[['edit','✎ فتح'],['ax','📎 ملحقات العقد'],['nx','＋ مستخلص'],['view','👁 معاينة'],['word','⬇ Word']].map(([a,l])=>`<button class="exbtn" data-ct="${a}" data-id="${escA(c.id)}">${l}</button>`).join('')}<button class="exbtn del" data-ct="del" data-id="${escA(c.id)}">🗑 حذف</button></td></tr>`).join('')}${L.length>1?`<tr class="sub"><td colspan="5">إجمالي ${en2ar(L.length)} عقود</td><td class="n">${fmt2(L.reduce((s,c)=>s+rowsTot(c.rows),0))}</td><td></td><td></td></tr>`:''}</tbody></table></div>`;
   $id('ctList').querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{const c=PV.contracts[b.dataset.id],a=b.dataset.ct;if(!c)return;
-    if(a==='edit')ctOpen(c.id);else if(a==='ax'){if((CT&&CT.id===c.id)||ctOpen(c.id))axOpen();}else if(a==='view')ctPreview(c);else if(a==='word')ctWord(c);else ctDel(c,b);});}
+    if(a==='edit')ctOpen(c.id);else if(a==='ax'){if((CT&&CT.id===c.id)||ctOpen(c.id))axOpen();}else if(a==='nx')nxFromCt(c);else if(a==='view')ctPreview(c);else if(a==='word')ctWord(c);else ctDel(c,b);});}
 const ctRead=()=>({cid:$id('ctC').value,date:dpVal('ctDate'),works:$id('ctW').value.trim(),months:ar2en($id('ctM').value).trim(),rows:CT.rows});
 const ctDirty=()=>!!CT&&JSON.stringify(ctRead())!==CT.t0;
 function ctDateSet(v){const p=(v||'').split('-');['y','m','d'].forEach((k,i)=>$id('ctDate').querySelector(`[data-dp=${k}]`).value=p[i]||'');}
@@ -1402,7 +1502,7 @@ function ctValid(){const o=ctRead();if(!o.cid){toast('اختار المقاول 
 async function ctSave(btn){const o=ctValid();if(!o)return false;const me=CT,id=CT.id||newId(),at=new Date().toISOString();
   const ok=await pvTry(btn,()=>pvPut('contracts',Object.assign({id,at,by:AUTH?AUTH.email:''},o),me.was));
   if(ok&&CT===me){CT.id=id;CT.was=at;CT.t0=JSON.stringify(o);$id('ctTitle').textContent='تعديل عقد';ctInfo();}if(ok)toast('✓ اتحفظ العقد');return ok;}
-async function ctDel(c,b){if(!confirm('حذف عقد «'+((PV.contractors[c.cid]||{}).name||'')+'»'+(c.works?' ('+c.works+')':'')+'؟ مش هينفع يرجع.'))return;
+async function ctDel(c,b){if(linkedKey(c.id)){toast('العقد ده مربوط بمستخلصات. فك الربط من «مستخلصات سابقة» الأول');return;}if(!confirm('حذف عقد «'+((PV.contractors[c.cid]||{}).name||'')+'»'+(c.works?' ('+c.works+')':'')+'؟ مش هينفع يرجع.'))return;
   const ok=await pvTry(b,()=>pvSave('contracts',o=>{delete o[c.id];}));if(ok){if(CT&&CT.id===c.id)ctClose();toast('🗑 اتحذف العقد');}}
 $id('ctF').addEventListener('change',renderCT);$id('ctNew').onclick=()=>ctOpen(null,$id('ctF').value);$id('ctClose').onclick=()=>{if(ctDirty()&&!confirm('تقفل العقد من غير حفظ التعديلات؟'))return;ctClose();};
 $id('ctSave').onclick=()=>ctSave($id('ctSave'));$id('ctC').addEventListener('change',ctInfo);$id('ctAnnex').onclick=()=>axOpen();

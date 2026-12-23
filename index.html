@@ -1571,10 +1571,10 @@ function payRender(tgt){if(!PAY)return;const E=CONTRACTORS.filter(c=>coOf(c)===P
   const S=$id('payCt');setOpts(S,E.map(([v,l])=>optH(v,l)).join(''),tgt||S.value);if(S.selectedIndex<0&&E.length)S.selectedIndex=0;S.disabled=!!PAY.f;$id('payNew').disabled=!E.length||!!PAY.f;
   if(!E.length){$id('payList').innerHTML='<div class="nx-empty">المقاول ده لسه ملوش عقد. اعمل العقد من «الإعدادات» الأول علشان الدفعة تتسجل عليه.</div>';return;}
   const t=S.value,X=new Map(payExs(t).map(e=>[exRef(t.slice(2),e),e]));const L=payIn(t).sort((a,b)=>b.d.localeCompare(a.d)||String(b.at).localeCompare(String(a.at)));
-  const adv=paySum(L.filter(p=>p.t==='adv')),all=paySum(L);
+  const adv=paySum(L.filter(p=>p.t==='adv')),all=paySum(L),exs=payExs(t),val=payVal(t);
   $id('payList').innerHTML=!L.length?'<div class="nx-empty">لسه مفيش دفعات على العقد ده.</div>':`<div class="ctref"><span>دفعات مقدمة: <b>${fmt2(adv)}</b></span><span>دفعات مستخلصات: <b>${fmt2(all-adv)}</b></span><span>الإجمالي: <b>${fmt2(all)}</b> ج.م</span></div>
     <div class="fbwrap axwrap"><table class="fboq"><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ (ج.م)</th><th></th></tr></thead><tbody>${L.map(p=>{const e=X.get(p.x);
-      return `<tr class="it"><td class="n">${escA(fmtDate(p.d))}</td><td>${p.t==='adv'?'دفعة مقدمة':'دفعة مستخلص '+escA(e?e.no:p.no)+(e?'':' <span class="tagover">المستخلص اتحذف</span>')}${p.n?`<div style="font-size:12px;color:var(--muted)">${escA(p.n)}</div>`:''}</td><td class="n">${fmt2(p.v)}</td><td><button class="exbtn" data-pay="${escA(p.id)}">✎ تعديل</button></td></tr>`;}).join('')}</tbody></table></div>`;
+      return `<tr class="it"><td class="n">${escA(fmtDate(p.d))}</td><td>${p.t==='adv'?'دفعة مقدمة':'دفعة مستخلص '+escA(e?e.no:p.no)+(e?'':' <span class="tagover">المستخلص اتحذف</span>')}${p.t==='adv'?`<div style="font-size:12px;color:var(--muted)">${escA(payCutText(p,exs,val))}</div>`:''}${p.n?`<div style="font-size:12px;color:var(--muted)">${escA(p.n)}</div>`:''}</td><td class="n">${fmt2(p.v)}</td><td><button class="exbtn" data-pay="${escA(p.id)}">✎ تعديل</button></td></tr>`;}).join('')}</tbody></table></div>`;
   $id('payList').querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>payEdit(b.dataset.pay));}
 const payRead=()=>({v:$id('payV').value.trim(),d:['y','m','d'].map(k=>$id('payD').querySelector(`[data-dp=${k}]`).value.trim()).join('-'),t:$id('payK').value,x:$id('payK').value==='ex'?$id('payE').value:'',n:$id('payN').value.trim()});
 /* a real, complete date or '' */
@@ -1582,8 +1582,8 @@ const payDate=s=>{const [y,m,d]=ar2en(s).split('-').map(Number),x=new Date(Date.
 const payDirty=()=>!!(PAY&&PAY.f)&&JSON.stringify(payRead())!==PAY.f.t0;
 const payLeave=()=>!payDirty()||confirm('الدفعة المفتوحة متحفظتش. تكمّل من غير حفظ؟');
 const payKind=()=>{$id('payEW').style.display=$id('payK').value==='ex'?'':'none';};
-function payEdit(id){if(!payLeave())return;const p=id?PV.payments[id]:{};if(!p)return;const n=new Date(),t=$id('payCt').value,E=payExs(t).slice().reverse(),k=t.slice(2);
-  const d=(p.d||[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-')).split('-');
+function payEdit(id){if(!payLeave())return;const p=id?PV.payments[id]:{};if(!p)return;const t=$id('payCt').value,E=payExs(t).slice().reverse(),k=t.slice(2);
+  const d=(p.d||'--').split('-');
   $id('payFT').textContent=id?'تعديل دفعة':'دفعة جديدة';$id('payV').value=id?fmt2(p.v):'';['y','m','d'].forEach((x,i)=>$id('payD').querySelector(`[data-dp=${x}]`).value=d[i]);$id('payN').value=p.n||'';
   $id('payK').querySelector('[value=ex]').disabled=!E.length;$id('payK').value=p.t||'';
   $id('payE').innerHTML=optH('','— اختار المستخلص —')+E.map(e=>optH(exRef(k,e),`مستخلص ${e.no} — ${fmtDate(e.d)} — ${fmt(e.v*(1+e.t))} شامل الضريبة`)).join('');$id('payE').value=p.x||'';if($id('payE').selectedIndex<0)$id('payE').value='';
@@ -1600,22 +1600,35 @@ async function payDelete(){const me=PAY,f=me.f,p=PV.payments[f.id];if(!p){payFor
   const ok=await pvTry($id('payDel'),()=>pvSave('payments',o=>{delete o[f.id];}));if(!ok)return;if(PAY===me&&me.f===f)payFormClose();toast('🗑 اتحذفت الدفعة');}
 $id('payX').onclick=()=>{if(payLeave())payClose();};$id('payNew').onclick=()=>payEdit(null);$id('payC').onclick=()=>{if(payLeave())payFormClose();};$id('payS').onclick=paySave;$id('payDel').onclick=payDelete;
 $id('payCt').addEventListener('change',()=>payRender());$id('payK').addEventListener('change',payKind);
+/* How an advance is taken back (user's rule, 2026-12-23): from the first two extracts after it. First extract within a year of the
+   advance: advance × (works of that extract ÷ contract value), and the rest from the second. First extract after more than a year:
+   all of it from that one. The same when the contract value is not known (no saved contract is linked): how = 'noval'.
+   E = the contract's extracts in order, val = contract value. Returns {how, cuts:[[extract, amount]…], left: not taken yet}. */
+const payVal=tgt=>{const c=tgt.startsWith('t:')?PV.contracts[tgt.slice(2)]:linkedCt(CONTRACTORS.findIndex(x=>x.key===tgt.slice(2)));return c?rowsTot(c.rows):0;};
+function payCuts(p,E,val){const [a,b]=E.filter(e=>e.d>=p.d);if(!a)return {how:'wait',cuts:[]};
+  if(a.d>(+p.d.slice(0,4)+1)+p.d.slice(4))return {how:'year',cuts:[[a,p.v]]};if(!val)return {how:'noval',cuts:[[a,p.v]]};
+  const x=r2(p.v*Math.min(1,Math.max(0,a.v/val))),r=r2(p.v-x);return {how:'ratio',cuts:[[a,x]].concat(b&&r?[[b,r]]:[]),left:b?0:r};}
+function payCutText(p,E,val){const {how,cuts,left}=payCuts(p,E,val);if(how==='wait')return 'هتتخصم من أول مستخلصين بعدها';
+  return 'الخصم: '+cuts.map(([e,v])=>fmt2(v)+' من مستخلص '+e.no).join('، و')+(left?'، والباقي '+fmt2(left)+' من المستخلص اللي بعده':'')+(how==='year'?' (عدّى أكتر من سنة على الدفعة)':how==='noval'?' (كلها، لأن مفيش عقد بقيمته مربوط بالمستخلصات)':'');}
 /* «الدفعات المقدمة» and «السابق صرفه» of a printed extract, from the recorded payments L of its contract. null = nothing recorded.
-   Advances: all dated up to the extract. Paid before: what was recorded on each earlier extract; an earlier extract with nothing
-   recorded counts as paid in full (its net after the advances), as it did before payments existed. n = snapshots before this one. */
-function payAuto(L,ci,n,date){if(!L.length)return null;const adv=d=>paySum(L.filter(p=>p.t==='adv'&&p.d<=d));let paid=0;const c=CONTRACTORS[ci];
-  for(let j=0;j<n;j++){const sn=MATRIX[ci].s[j],{A,V}=cumAV(ci,j);
-    /* two Excel extracts can share one snapshot: the one without a uid belongs to the next that has one */
-    const G=c.ex.filter((e,i)=>{const o=c.ex.slice(i).find(x=>x.uid);return o&&o.uid===sn.uid;}).map(e=>[e,L.filter(p=>p.x===exRef(c.key,e))]);
-    paid+=G.some(([,P])=>P.length)?G.reduce((s,[e,P])=>s+(P.length?paySum(P):e.v*(.94+e.t)),0):Math.max(0,A*.94+V-adv(sn.d)-paid);}
-  return {adv:adv(date),paid};}
-const pvAuto=()=>pvC.value===''||pvS.value===''||!MATRIX[+pvC.value].s[+pvS.value]?null:payAuto(payOf(+pvC.value),+pvC.value,+pvS.value,MATRIX[+pvC.value].s[+pvS.value].d);
-const nxAuto=()=>{const d=nxDateGet()||new Date().toISOString().slice(0,10);if(nxRaw==='')return null;
-  return nxRaw==='__new__'?payAuto(nxNew&&nxNew.ctid?payIn('t:'+nxNew.ctid):[],-1,0,d):payAuto(payOf(+nxRaw),+nxRaw,MATRIX[+nxRaw].s.length,d);};
+   Advances: what was taken back up to this extract. Paid before: what was recorded on each earlier extract; an earlier extract with
+   nothing recorded counts as paid in full (its net after the advances), as it did before payments existed.
+   n = snapshots before this one; cur = the extract being written, which is not in the list yet. */
+function payAuto(L,ci,n,val,cur){if(!L.length)return null;const ex=ci<0?[]:CONTRACTORS[ci].ex,S=ci<0?[]:MATRIX[ci].s;
+  /* two Excel extracts can share one snapshot: the one without a uid belongs to the next that has one */
+  const at=e=>{if(e===cur)return n;const o=ex.slice(ex.indexOf(e)).find(x=>x.uid);return o?S.findIndex(s=>s.uid===o.uid):S.length;};
+  const C=L.filter(p=>p.t==='adv').map(p=>payCuts(p,cur?ex.concat(cur):ex,val)),cuts=C.flatMap(c=>c.cuts).map(([e,v])=>[at(e),v]);
+  const adv=j=>r2(cuts.reduce((s,[i,v])=>s+(i<=j?v:0),0));let paid=0;
+  for(let j=0;j<n;j++){const {A,V}=cumAV(ci,j),G=ex.filter(e=>at(e)===j).map(e=>[e,L.filter(p=>p.x===exRef(CONTRACTORS[ci].key,e))]);
+    paid+=G.some(([,P])=>P.length)?G.reduce((s,[e,P])=>s+(P.length?paySum(P):e.v*(.94+e.t)),0):Math.max(0,A*.94+V-adv(j)-paid);}
+  return {adv:adv(n),paid,noval:C.some(c=>c.how==='noval')};}
+const pvAuto=()=>{const ci=+pvC.value,si=+pvS.value;return pvC.value===''||pvS.value===''||!MATRIX[ci].s[si]?null:payAuto(payOf(ci),ci,si,payVal('e:'+CONTRACTORS[ci].key));};
+const nxAuto=()=>{if(nxRaw==='')return null;const cur={d:nxDateGet()||new Date().toISOString().slice(0,10),v:nxCurVal},ct=nxNew&&nxNew.ctid?'t:'+nxNew.ctid:'';
+  return nxRaw==='__new__'?payAuto(ct?payIn(ct):[],-1,0,ct?payVal(ct):0,cur):payAuto(payOf(+nxRaw),+nxRaw,MATRIX[+nxRaw].s.length,payVal('e:'+CONTRACTORS[+nxRaw].key),cur);};
 function paySumm(x,A,V,prev,au){const a=numIn(x+'Adv'),p=numIn(x+'Paid');return buildSumm(A,V,prev.A,prev.V,a!=null?a:au?au.adv:0,p!=null?p:au?au.paid:null);}
 [['pv',pvAuto],['nx',nxAuto]].forEach(([x,f])=>$id(x+'Xls').closest('.menu').addEventListener('toggle',e=>{if(!e.target.open)return;const au=f();
   $id(x+'Adv').placeholder=au?fmt(au.adv):'0';$id(x+'Paid').placeholder=au?fmt(au.paid):'تلقائي';
-  $id(x+'AdvH').textContent=au?'محسوبة من الدفعات المسجلة. لو كتبت رقم هيتستخدم بدالها في الطباعة.':!CLOUD||PV.state==='ready'?'مفيش دفعات مسجلة على العقد ده.':AUTH?'⏳ الدفعات المسجلة لسه بتتحمّل.':'سجّل الدخول علشان الدفعات المسجلة تتحسب.';}));
+  $id(x+'AdvH').textContent=au?'محسوبة من الدفعات المسجلة. لو كتبت رقم هيتستخدم بدالها في الطباعة.'+(au.noval?' الدفعة المقدمة مخصومة كلها من أول مستخلص، لأن مفيش عقد بقيمته مربوط بالمستخلصات.':''):!CLOUD||PV.state==='ready'?'مفيش دفعات مسجلة على العقد ده.':AUTH?'⏳ الدفعات المسجلة لسه بتتحمّل.':'سجّل الدخول علشان الدفعات المسجلة تتحسب.';}));
 
 /* ---- annex: the contractor's own BOQ, picked from the project BOQ. Rows are kept by permanent id with their own text, quantity
    and rate, so a later change to the BOQ does not change a saved contract. ---- */

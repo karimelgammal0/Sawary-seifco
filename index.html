@@ -265,7 +265,7 @@
     <div class="ctrls">
       <label class="chk"><input type="checkbox" id="pvOnlyCur"> عرض البنود ذات القيمة الحالية فقط</label>
       <div class="sp"></div>
-      <button class="btn" id="pvEdit" style="display:none">✎ تعديل المستخلص</button><button class="btn" id="pvOrig" style="display:none">↺ رجوع لأرقام الإكسل</button><button class="btn danger" id="pvDel" style="display:none">🗑 حذف المستخلص</button>
+      <button class="btn" id="pvEdit" style="display:none">✎ تعديل المستخلص</button><button class="btn danger" id="pvDel" style="display:none">🗑 حذف المستخلص</button>
       <details class="menu"><summary class="btn">⬇ تصدير وطباعة ▾</summary><div class="mbox">
         <span class="advf"><label>الدفعات المقدمة</label><input class="inp" id="pvAdv" inputmode="decimal" placeholder="0"></span><span class="advf"><label>السابق صرفه</label><input class="inp" id="pvPaid" inputmode="decimal" placeholder="تلقائي" title="اتركه فاضي ليُحسب تلقائياً من الدفعات المسجلة والمستخلصات السابقة"></span>
         <div class="advh" id="pvAdvH"></div>
@@ -584,14 +584,14 @@ function renderSkyline(){const sky=document.getElementById('skyline');sky.innerH
 function exActs(i,e,ei){const c=CONTRACTORS[i];
   if(!e.uid){const nx=c.ex.slice(ei+1).find(x=>x.uid);return nx?`<span style="font-size:12px;color:var(--muted)" title="الإكسل فيه بنود المستخلصين مجمّعة مع بعض">بنوده ضمن مستخلص ${nx.no}</span>`:'';}
   return '<button class="lnk">فتح ◀</button>';}
-function renderCards(){const cbar=document.getElementById('cbar');const open=cbar.children.length?new Set([...cbar.querySelectorAll('.ccard.open')].map(x=>x.dataset.k)):null;cbar.innerHTML='';const maxC=Math.max(1,...CONTRACTORS.map(ctot));
+function renderCards(){const cbar=document.getElementById('cbar');const open=new Set([...cbar.querySelectorAll('.ccard.open')].map(x=>x.dataset.k));/* all closed at first; a redraw keeps the ones the user opened */cbar.innerHTML='';const maxC=Math.max(1,...CONTRACTORS.map(ctot));
   CONTRACTORS.forEach((c,i)=>{const tot=ctot(c),pays=payOf(i),pd=pays.some(p=>p.t==='ex');const rows=c.ex.map((e,ei)=>`<tr${e.uid?` class="go" data-uid="${e.uid}"`:''}><td class="n">${e.no}${e.u?'<span class="ubadge">مُضاف</span>':xlEdited(e.uid)?'<span class="ubadge">معدّل</span>':''}</td><td class="n">${fmtDate(e.d)}</td><td class="n">${fmt(e.v)}</td><td><span class="taxpill ${e.t===.05?'tax5':'tax14'}">${Math.round(e.t*100)}٪</span></td><td class="n">${fmt(e.v*(1+e.t))}</td>${pd?`<td class="n">${fmt(paySum(pays.filter(p=>p.x===exRef(c.key,e))))||'—'}</td>`:''}<td>${exActs(i,e,ei)}</td></tr>`).join('');
     const card=document.createElement('div');card.className='ccard';card.dataset.k=c.key;
     card.innerHTML=`<div class="chead"><span class="dot" style="background:${c.color}"></span><div><div class="cname">${c.name}${c.u?` <button class="exbtn" data-act="ren" data-ci="${i}" title="تغيير اسم العقد" aria-label="تغيير اسم العقد">✎</button>`:''}</div><div class="cmeta">${en2ar(c.ex.length)} مستخلص — شامل الضريبة ${fmt(c.ex.reduce((s,e)=>s+e.v*(1+e.t),0))} ج.م${pays.length?` — المدفوع ${fmt(paySum(pays))} ج.م`:''}</div>${cardLink(i)}</div>
       <div class="cval"><div class="v num">${fmt(tot)}</div><div class="p num">${(pct(tot,GRAND)*100).toFixed(1)}٪ من المنصرف</div></div><button class="btn paybtn">💵 دفعات${pays.length?` (${en2ar(pays.length)})`:''}</button><span class="caret">▾</span><div class="ctrack"><i style="width:${tot/maxC*100}%;background:${c.color}"></i></div></div>
       <div class="cbody"><table class="ex"><thead><tr><th>رقم المستخلص</th><th>التاريخ</th><th>القيمة (ج.م)</th><th>الضريبة</th><th>شامل الضريبة</th>${pd?'<th>المدفوع</th>':''}<th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
     cardWire(card);card.querySelector('.paybtn').onclick=ev=>{ev.stopPropagation();payOpen(coOf(c),'e:'+c.key);};card.querySelectorAll('[data-act]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const ci=+b.dataset.ci;needAuth(()=>renameContractor(ci));});card.querySelectorAll('tr.go').forEach(r=>r.onclick=()=>openExtract(i,r.dataset.uid));
-    card.querySelector('.chead').onclick=()=>card.classList.toggle('open');if(open?open.has(c.key):i===0)card.classList.add('open');cbar.appendChild(card);});}
+    card.querySelector('.chead').onclick=()=>card.classList.toggle('open');if(open.has(c.key))card.classList.add('open');cbar.appendChild(card);});}
 function finishSubRows(){const lat=new Map();MATRIX.forEach(mt=>{if(!mt||!mt.s.length)return;mt.s[mt.s.length-1].it.forEach(([ri,q,p,t])=>lat.set(ri,(lat.get(ri)||0)+(t||0)));});
   return SECTION_ITEMS.filter(g=>g.label.indexOf('التشطيبات — ')===0).map(g=>{let c=0,e=0;g.items.forEach(ri=>{const r=BOQ_ROWS[ri];c+=(r.q||0)*(r.p||0);e+=lat.get(ri)||0;});
     const codes=g.items.map(ri=>BOQ_ROWS[ri].a).filter(Boolean);const code=codes.length?(codes[0]===codes[codes.length-1]?codes[0]:codes[0]+' – '+codes[codes.length-1]):'';
@@ -695,9 +695,9 @@ function pvRows(ci,si,mode){const cur=snapMap(ci,si),prev=snapMap(ci,si-1);let c
       <td class="prev pct">${(pv[1]*100).toFixed(0)}٪</td><td class="pct">${((cv[1]-pv[1])*100).toFixed(0)}٪</td><td class="tot pct">${(cv[1]*100).toFixed(0)}٪</td>
       <td class="tot n">${fmt(cv[2])}</td></tr>`;});
   return {out,cnt,val};}
-function pvActions(){const e1=document.getElementById('pvEdit'),d1=document.getElementById('pvDel'),o1=document.getElementById('pvOrig');e1.style.display=d1.style.display=o1.style.display='none';
+function pvActions(){const e1=document.getElementById('pvEdit'),d1=document.getElementById('pvDel');e1.style.display=d1.style.display='none';
   if(pvC.value===''||pvS.value==='')return;const c=CONTRACTORS[+pvC.value],sn=MATRIX[+pvC.value]&&MATRIX[+pvC.value].s[+pvS.value];if(!c||!sn||!sn.uid)return;
-  const last=c.ex[c.ex.length-1];e1.style.display='';if(last&&last.u&&last.uid===sn.uid)d1.style.display='';if(xlEdited(sn.uid))o1.style.display='';}
+  const last=c.ex[c.ex.length-1];e1.style.display='';if(last&&last.u&&last.uid===sn.uid)d1.style.display='';}
 function pvUid(){const sn=pvC.value!==''&&pvS.value!==''&&MATRIX[+pvC.value]&&MATRIX[+pvC.value].s[+pvS.value];return sn?sn.uid:null;}
 /* redraw the open extract without jumping to another one */
 function pvRefresh(uid){if(pvC.value==='')return;uid=uid||pvUid();pvC.dispatchEvent(new Event('change'));const si=MATRIX[+pvC.value].s.findIndex(x=>x.uid===uid);if(si>=0&&si!==+pvS.value){pvS.value=si;renderPV();}}
@@ -888,30 +888,28 @@ document.getElementById('nxCreate').addEventListener('click',()=>needAuth(nxGo))
 
 /* ---------- saved (user-created) extracts: edit / delete ---------- */
 const LS_KEY='sawary_user_extracts_v1',XL_LS='sawary_xl_edits_v1';let nxEdit=null;
-/* Excel (baked) extracts: give each one a stable uid and keep the original so an edit can be undone.
+/* Excel (baked) extracts: give each one a stable uid and keep the original, to tell which ones were edited.
    An edited one is stored whole in XL_LS as {uid:{ex:{d,v,t,m},snap:{d,tot,it}}} and replaces the baked copy on load.
    m=1: edited by hand; without m it only follows an edit made to an earlier extract. */
-const XL0={},XL_PREV={};
-CONTRACTORS.forEach((c,ci)=>MATRIX[ci].s.forEach((sn,si)=>{const e=c.ex.find(x=>x.d===sn.d);if(!e)return;const uid='xl|'+c.key+'|'+noKey(e.no);e.uid=sn.uid=uid;XL_PREV[uid]=si?MATRIX[ci].s[si-1].uid:null;XL0[uid]={ex:{d:e.d,v:e.v,t:e.t},snap:{d:sn.d,tot:sn.tot,it:sn.it}};}));
+const XL0={};
+CONTRACTORS.forEach((c,ci)=>MATRIX[ci].s.forEach(sn=>{const e=c.ex.find(x=>x.d===sn.d);if(!e)return;const uid='xl|'+c.key+'|'+noKey(e.no);e.uid=sn.uid=uid;XL0[uid]={ex:{d:e.d,v:e.v,t:e.t},snap:{d:sn.d,tot:sn.tot,it:sn.it}};}));
 const near=(a,b,t)=>Math.abs((a||0)-(b||0))<=t;
 const sameItem=(a,b)=>{a=a||[0,0,0];b=b||[0,0,0];return near(a[0],b[0],1e-6)&&near(a[1],b[1],1e-6)&&near(a[2],b[2],.01);};
 const itMap=it=>new Map(it.map(([ri,q,p,t])=>[ri,[q,p,t]]));
 function xlDiff(e,sn){const o=XL0[e.uid];if(e.d!==o.ex.d||!near(e.v,o.ex.v,.01)||!near(e.t,o.ex.t,1e-6))return true;if(sn.it===o.snap.it)return false;
   const a=itMap(sn.it),b=itMap(o.snap.it);return [...new Set([...a.keys(),...b.keys()])].some(ri=>!sameItem(a.get(ri),b.get(ri)));}
 function xlEdited(uid){if(!XL0[uid])return false;const r=xlStore()[uid];return !!(r&&r.ex&&r.ex.m);}
-/* Excel figure of an item; where Excel left it as in the extract before, it follows that one's present figure (pv) */
-function xlItem(uid,ri,pv){const g=u=>{const z=u&&XL0[u]&&XL0[u].snap.it.find(i=>i[0]===ri);return z?z.slice(1):[0,0,0];};const z=g(uid);return XL_PREV[uid]&&sameItem(z,g(XL_PREV[uid]))?(pv||[0,0,0]):z;}
 function xlStore(){return jp(lsGet(XL_LS),{})||{};}
 function saveXl(){const o={};CONTRACTORS.forEach((c,ci)=>c.ex.forEach(e=>{if(!XL0[e.uid])return;const sn=MATRIX[ci].s.find(x=>x.uid===e.uid);if(sn&&xlDiff(e,sn))o[e.uid]={b:1,ex:Object.assign({d:e.d,v:e.v,t:e.t},e.m?{m:1}:{}),snap:snapOut({d:sn.d,tot:sn.tot,it:sn.it})};else delete e.m;}));
   const old=xlStore();Object.keys(old).forEach(k=>{if(!XL0[k])o[k]=old[k];});if(JSON.stringify(o)!==JSON.stringify(old))stSet(XL_LS,JSON.stringify(o));}
 function loadXl(){const o=xlStore();CONTRACTORS.forEach((c,ci)=>c.ex.forEach(e=>{const z=XL0[e.uid];if(!z)return;const sn=MATRIX[ci].s.find(x=>x.uid===e.uid);const r=o[e.uid];const ok=r&&r.ex&&r.snap&&Array.isArray(r.snap.it);delete e.m;Object.assign(e,(ok?r:z).ex);Object.assign(sn,ok?snapIn(r.snap):z.snap);if(ok&&!r.b&&e.uid===XL_FIX.uid)e.v+=rebase(sn);}));}
 /* An older extract was changed: work out the later ones. An item a later extract left as it was follows the new figure;
    once a later extract moved the item, its own cumulative stays as written and its current amount absorbs the difference.
-   Returns copies, nothing is changed. orig=true (back to Excel): later extracts that followed the edit go back by xlItem. */
-function carryLater(oldSnap,newSnap,laterEx,laterSn,orig){const A=itMap(oldSnap.it),B=itMap(newSnap.it);
+   Returns copies, nothing is changed. */
+function carryLater(oldSnap,newSnap,laterEx,laterSn){const A=itMap(oldSnap.it),B=itMap(newSnap.it);
   const sn=laterSn.map(x=>({x,m:itMap(x.it),hit:false}));
   new Set([...A.keys(),...B.keys()]).forEach(ri=>{const a=A.get(ri);let n=B.get(ri)||[0,0,0];if(sameItem(a,n))return;
-    for(const L of sn){if(!sameItem(L.m.get(ri),a))break;if(orig&&XL0[L.x.uid])n=xlItem(L.x.uid,ri,n);
+    for(const L of sn){if(!sameItem(L.m.get(ri),a))break;
       L.hit=true;if(Math.abs(n[0])<1e-9&&Math.abs(n[2])<1e-9)L.m.delete(ri);else L.m.set(ri,n);}});
   const out=sn.map(L=>{if(!L.hit)return L.x;const it=[...L.m].map(([ri,v])=>[ri,v[0],v[1],v[2]]);return Object.assign({},L.x,{it,tot:it.reduce((s,i)=>s+i[3],0)});});
   let po=oldSnap.tot,pn=newSnap.tot;const chg=[];
@@ -961,19 +959,11 @@ function commitEdit(ci,e,sn,plan){putBack(ci,[e,...plan.ex],[sn,...plan.sn]);nxE
   Object.keys(nxState).forEach(k=>delete nxState[k]);recompute();renderAll();sel.value='';buildNX('',false);refreshAn();pvRefresh(sn.uid);}
 function saveEdit(no,date,tax,it,tot){const {ci,e,snap,laterEx,laterSn}=nxEdit;
   const dv=tot-snap.tot;const ne=Object.assign({},e,{no:e.u?no:e.no,d:date,t:tax,v:Math.abs(dv)<.005?e.v:e.v+dv},e.u?{}:{m:1});
-  const ns=Object.assign({},snap,{l:e.u?no:snap.l,d:date,tot,it});const plan=carryLater(snap,ns,laterEx,laterSn,false);
+  const ns=Object.assign({},snap,{l:e.u?no:snap.l,d:date,tot,it});const plan=carryLater(snap,ns,laterEx,laterSn);
   const w=editImpact(ci,e,ne,plan.chg);if(w&&!confirm('حفظ تعديل مستخلص «'+e.no+'»؟\n\n'+w))return;
   commitEdit(ci,ne,ns,plan);toast('✓ تم حفظ تعديل مستخلص «'+ne.no+'» للمقاول «'+CONTRACTORS[ci].name+'»');}
-function restoreXl(ci,uid){if(nxEdit){toast('أنهِ التعديل الجاري أو ألغِه أولاً');return;}const z=XL0[uid];if(!z)return;const t=cutFrom(ci,uid);if(!t)return;
-  const pv=prevCumMap(ci),m=new Map();new Set([...itMap(z.snap.it).keys(),...pv.keys()]).forEach(ri=>{const n=xlItem(uid,ri,pv.get(ri));if(!sameItem(n,null))m.set(ri,n);});
-  const it=[...m].map(([ri,v])=>[ri,...v]),tot=it.reduce((s,i)=>s+i[3],0);
-  const ne=Object.assign({},t.e,{d:z.ex.d,t:z.ex.t,v:t.e.v+tot-t.snap.tot}),ns=Object.assign({},t.snap,{d:z.snap.d,tot,it});delete ne.m;const plan=carryLater(t.snap,ns,t.laterEx,t.laterSn,true);
-  const w=editImpact(ci,t.e,ne,plan.chg);
-  if(!confirm('رجوع مستخلص «'+t.e.no+'» للمقاول «'+CONTRACTORS[ci].name+'» لأرقام الإكسل الأصلية؟\nالقيمة: '+fmt(t.e.v)+' ← '+fmt(ne.v)+(w?'\n\n'+w:''))){putBack(ci,[t.e,...t.laterEx],[t.snap,...t.laterSn]);return;}
-  commitEdit(ci,ne,ns,plan);toast('↺ رجع مستخلص «'+ne.no+'» لأرقام الإكسل');}
 document.getElementById('nxCancelEdit').addEventListener('click',()=>cancelEdit(false));
 document.getElementById('pvEdit').addEventListener('click',()=>{if(pvC.value!==''){const ci=+pvC.value,u=pvUid();needAuth(()=>editExtract(ci,u));}});
-document.getElementById('pvOrig').addEventListener('click',()=>{if(pvC.value!==''){const ci=+pvC.value,u=pvUid();needAuth(()=>restoreXl(ci,u));}});
 document.getElementById('pvDel').addEventListener('click',()=>{if(pvC.value!=='')needAuth(async()=>{const k=CONTRACTORS[+pvC.value].key,u=pvUid();if(!await pvReady()||pvC.value===''||CONTRACTORS[+pvC.value].key!==k||pvUid()!==u)return;delExtract(+pvC.value);if(pvC.value!=='')pvC.dispatchEvent(new Event('change'));});});
 window.addEventListener('beforeunload',ev=>{if(nxEdit){ev.preventDefault();ev.returnValue='';}});
 

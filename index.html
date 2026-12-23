@@ -1528,7 +1528,7 @@ const n4=n=>n==null?'':String(+(+n).toFixed(4));
 function axOpen(){if(!CT)return;if(!$id('ctC').value){toast('اختار المقاول الأول');$id('ctC').focus();return;}
   AX=new Map();CT.rows.forEach(r=>{if(!r.h)AX.set(r.id,{q:n4(r.q),p:n4(r.p)});});
   const old=CT.rows.filter(r=>!r.h&&ID_ROW.has(r.id)&&(r.a!==(BOQ_ROWS[ID_ROW.get(r.id)].a||'')||r.d!==boqFull(ID_ROW.get(r.id)))).length;
-  $id('axSub').textContent=(PV.contractors[$id('ctC').value]||{}).name+(old?` · ${en2ar(old)} بند رقمه أو وصفه اتغيّر في المقايسة بعد حفظ العقد، والحفظ هنا هيحدّثه`:' · علّم على البنود، وعدّل الكمية لو مختلفة. الفئة هي فئة المقايسة');
+  $id('axSub').textContent=(PV.contractors[$id('ctC').value]||{}).name+(old?` · ${en2ar(old)} بند رقمه أو وصفه اتغيّر في المقايسة بعد حفظ العقد، والحفظ هنا هيحدّثه`:' · اكتب كمية العقد قدام البند، أو علّم عليه ياخد كمية المقايسة. الفئة هي فئة المقايسة');
   $id('axSec').innerHTML='<option value="">كل الأبواب</option>'+SECTIONS.map((s,i)=>`<option value="${i}">${s.n}</option>`).join('');
   axLoadEx();$id('axExQ').value='boq';$id('axQ').value='';$id('axOnly').checked=AX.size>0;$id('ax').style.display='';document.body.style.overflow='hidden';axRender();}
 function axClose(){AX=null;$id('ax').style.display='none';document.body.style.overflow='';$id('axBody').innerHTML='';}
@@ -1555,7 +1555,7 @@ function axRender(){if(!AX)return;const vis=axVisible(),H=headsFor(vis);AX_VIS=n
 function axItem(id,r,cls){const x=AX.get(id);return `<tr class="it ${cls}" data-axr="${id}"><td><input type="checkbox" data-axi="${id}" aria-label="اختيار البند ${escA(r.a)}"></td><td class="n">${escA(r.a)}</td><td><div class="idesc">${escA(r.d)}</div></td><td>${escA(r.u)}</td><td class="n">${r.q!=null?fmt2(r.q):''}</td>
   <td><input class="bq" data-axq="${id}" inputmode="decimal" aria-label="كمية العقد" value="${x?escA(x.q):''}"><div class="over"></div></td><td class="n">${r.p!=null?fmt2(r.p):''}</td><td class="n" data-axt></td></tr>`;}
 function axSum(){let n=0,t=0;AX.forEach(x=>{n++;t+=r2((numV(x.q)||0)*(numV(x.p)||0));});$id('axN').textContent=en2ar(n);$id('axT').textContent=fmt2(t);
-  $id('axBody').querySelectorAll('[data-axr]').forEach(tr=>{const id=+tr.dataset.axr,x=AX.get(id);tr.classList.toggle('on',!!x);tr.querySelector('[data-axi]').checked=!!x;tr.querySelectorAll('input.bq').forEach(i=>i.disabled=!x);
+  $id('axBody').querySelectorAll('[data-axr]').forEach(tr=>{const id=+tr.dataset.axr,x=AX.get(id);tr.classList.toggle('on',!!x);tr.querySelector('[data-axi]').checked=!!x;
     tr.querySelector('[data-axt]').textContent=x?fmt2((numV(x.q)||0)*(numV(x.p)||0)):'';const r=BOQ_ROWS[ID_ROW.get(id)];const ex=AX_EX.get(ID_ROW.get(id)),q=x?numV(x.q):null,w=[];if(x&&r&&r.q!=null&&q>r.q+1e-6)w.push('أكبر من كمية المقايسة');if(x&&ex&&q!=null&&q<ex-1e-6)w.push('أقل من المنفذ');
     const ov=tr.querySelector('.over');ov.textContent=w.concat(ex?['المنفذ: '+fmt2(ex)]:[]).join('، ');ov.style.color=w.length?'':'var(--muted)';});
   const en=[...AX_EX.keys()].filter(ri=>AX.has(ROW_ID[ri])).length;$id('axEx').checked=en>0&&en===AX_EX.size;$id('axEx').indeterminate=en>0&&en<AX_EX.size;
@@ -1564,7 +1564,11 @@ function axToggle(ri,on){const id=ROW_ID[ri];if(!on)AX.delete(id);else if(!AX.ha
 function axFillInputs(){$id('axBody').querySelectorAll('[data-axr]').forEach(tr=>{const x=AX.get(+tr.dataset.axr);tr.querySelector('[data-axq]').value=x?x.q:'';});axSum();}
 $id('axBody').addEventListener('change',e=>{const d=e.target.dataset;if(d.axi!=null){const id=+d.axi;if(ID_ROW.has(id))axToggle(ID_ROW.get(id),e.target.checked);else if(!e.target.checked)AX.delete(id);else{const r=CT.rows.find(x=>x.id===id);AX.set(id,{q:n4(r.q),p:n4(r.p)});}axFillInputs();}
   else if(d.axh!=null){const on=e.target.checked;axUnder(+d.axh).filter(k=>AX_VIS.has(k)).forEach(k=>axToggle(k,on));axFillInputs();}});
-$id('axBody').addEventListener('input',e=>{const d=e.target.dataset;const x=AX&&d.axq!=null&&AX.get(+d.axq);if(!x)return;x.q=e.target.value;axSum();});
+$id('axBody').addEventListener('input',e=>{const d=e.target.dataset;if(!AX||d.axq==null)return;const id=+d.axq,v=e.target.value;let x=AX.get(id);
+  /* a quantity typed in an unticked row ticks it; clearing that quantity unticks it again */
+  if(!x){if(!v.trim())return;if(ID_ROW.has(id))x=axDef(ID_ROW.get(id));else x={p:n4(CT.rows.find(y=>y.id===id).p)};x.typed=1;AX.set(id,x);}
+  x.q=v;if(x.typed&&!v.trim())AX.delete(id);axSum();});
+$id('axBody').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.target.dataset.axq==null)return;e.preventDefault();const L=[...$id('axBody').querySelectorAll('[data-axq]')],n=L[L.indexOf(e.target)+(e.shiftKey?-1:1)];if(n){n.focus();n.select();}});
 /* rows to save, in BOQ order and with their headings; null if a quantity or rate is not filled in */
 function axRows(){const bad=[...AX].find(([,x])=>!(numV(x.q)>0)||numV(x.p)==null);
   if(bad){const id=bad[0];toast('كمّل الكمية للبند '+(ID_ROW.has(id)?BOQ_ROWS[ID_ROW.get(id)].a||'':''));$id('axQ').value='';$id('axSec').value='';$id('axOnly').checked=true;axRender();const i=$id('axBody').querySelector(`[data-axq="${id}"]`);if(i)i.focus();return null;}

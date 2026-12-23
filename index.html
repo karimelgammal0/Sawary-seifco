@@ -194,6 +194,8 @@
   .axhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.axhead h3{font-size:17px}.axhead .ph{font-size:12.5px;color:var(--muted)}.axhead .sp{flex:1}
   .axwrap{flex:1;max-height:none;min-height:0}.axwrap input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);cursor:pointer}.axwrap tr.h0 td{position:static}
   #axBody tr.on td{background:var(--green-l)}#axBody tr.gone td{background:var(--red-l)}#axBody input.bq{width:100%}#axBody .over{color:var(--red);font-size:11.5px;white-space:normal}
+  .chead{grid-template-columns:auto 1fr auto auto auto}@media (max-width:560px){.chead{grid-template-columns:auto 1fr auto}.chead .paybtn{grid-column:1/-1;justify-content:center}}
+  .paybox{max-width:860px;height:auto;max-height:100%;overflow:auto}.paybox .axwrap{flex:none;max-height:46vh}.paybox .panel{margin:0 0 12px}.advh{font-size:12px;color:var(--muted);max-width:260px;line-height:1.6}
   @media (max-width:760px){.stgrid{grid-template-columns:1fr}.axm{padding:0}.axbox{border-radius:0;padding:12px}}
   .ctref{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;margin:0 0 14px;padding:11px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13.5px}.ctref b{font-family:'IBM Plex Mono'}.ctref select{min-width:200px;padding:6px 10px;font-size:13px}.ctref .w{color:var(--amber-d);flex-basis:100%;font-size:12.5px}.outct{color:var(--amber-d);font-size:11.5px}
 </style>
@@ -265,7 +267,8 @@
       <div class="sp"></div>
       <button class="btn" id="pvEdit" style="display:none">✎ تعديل المستخلص</button><button class="btn" id="pvOrig" style="display:none">↺ رجوع لأرقام الإكسل</button><button class="btn danger" id="pvDel" style="display:none">🗑 حذف المستخلص</button>
       <details class="menu"><summary class="btn">⬇ تصدير وطباعة ▾</summary><div class="mbox">
-        <span class="advf"><label>الدفعات المقدمة</label><input class="inp" id="pvAdv" inputmode="decimal" placeholder="0"></span><span class="advf"><label>السابق صرفه</label><input class="inp" id="pvPaid" inputmode="decimal" placeholder="تلقائي" title="اتركه فاضي ليُحسب تلقائياً من المستخلصات السابقة"></span>
+        <span class="advf"><label>الدفعات المقدمة</label><input class="inp" id="pvAdv" inputmode="decimal" placeholder="0"></span><span class="advf"><label>السابق صرفه</label><input class="inp" id="pvPaid" inputmode="decimal" placeholder="تلقائي" title="اتركه فاضي ليُحسب تلقائياً من الدفعات المسجلة والمستخلصات السابقة"></span>
+        <div class="advh" id="pvAdvH"></div>
         <button class="btn xls" id="pvXls" disabled>⬇ تصدير Excel</button><button class="btn" id="pvPrint" disabled>🖨 طباعة</button></div></details>
     </div>
     <div id="pvRef"></div>
@@ -293,7 +296,8 @@
       <div class="sp"></div>
       <span class="nxedit" id="nxEditNote" style="display:none"></span><button class="btn" id="nxCancelEdit" style="display:none">✕ إلغاء التعديل</button>
       <details class="menu"><summary class="btn">⬇ تصدير وطباعة ▾</summary><div class="mbox">
-        <span class="advf"><label>الدفعات المقدمة</label><input class="inp" id="nxAdv" inputmode="decimal" placeholder="0"></span><span class="advf"><label>السابق صرفه</label><input class="inp" id="nxPaid" inputmode="decimal" placeholder="تلقائي" title="اتركه فاضي ليُحسب تلقائياً من المستخلصات السابقة"></span>
+        <span class="advf"><label>الدفعات المقدمة</label><input class="inp" id="nxAdv" inputmode="decimal" placeholder="0"></span><span class="advf"><label>السابق صرفه</label><input class="inp" id="nxPaid" inputmode="decimal" placeholder="تلقائي" title="اتركه فاضي ليُحسب تلقائياً من الدفعات المسجلة والمستخلصات السابقة"></span>
+        <div class="advh" id="nxAdvH"></div>
         <button class="btn xls" id="nxXls" disabled>⬇ تصدير Excel</button><button class="btn" id="nxPrint" disabled>🖨 طباعة</button></div></details>
       <button class="btn primary" id="nxCreate" disabled>✓ إنشاء المستخلص</button>
     </div>
@@ -459,6 +463,21 @@
   <div class="fbwrap axwrap"><table class="fboq"><thead><tr><th style="width:44px"></th><th style="width:70px">رقم البند</th><th>البند</th><th style="width:60px">الوحدة</th><th style="width:110px">كمية المقايسة</th><th style="width:120px">كمية العقد</th><th style="width:120px">الفئة</th><th style="width:120px">الإجمالي</th></tr></thead><tbody id="axBody"></tbody></table></div>
   <div class="ctrls" style="margin:12px 0 0"><button class="btn xls" id="axXls">⬇ تصدير Excel</button><button class="btn" id="axClear">مسح الاختيار</button><span class="sp"></span><button class="btn" id="axCancel">إلغاء</button><button class="btn primary" id="axSave">✓ حفظ الملحقات</button></div>
 </div></div>
+<div id="pay" class="axm" style="display:none" role="dialog" aria-modal="true" aria-labelledby="payT"><div class="axbox paybox">
+  <div class="axhead"><div><h3 id="payT"></h3><div class="ph">الدفعات سرية، ومش بتظهر غير بعد تسجيل الدخول</div></div><span class="sp"></span><button class="btn" id="payX">✕ إغلاق</button></div>
+  <div class="ctrls" style="margin:12px 0"><div class="fld"><label for="payCt">العقد</label><select id="payCt"></select></div><span class="sp"></span><button class="btn primary" id="payNew">＋ دفعة جديدة</button></div>
+  <div class="panel" id="payForm" style="display:none"><h3 id="payFT"></h3>
+    <div class="stgrid">
+      <div class="fld"><label for="payV">المبلغ (ج.م) *</label><input class="inp" id="payV" inputmode="decimal"></div>
+      <div class="fld"><label>تاريخ الدفعة (سنة / شهر / يوم) *</label><div class="dparts" id="payD"><input class="inp" data-dp="y" maxlength="4" inputmode="numeric" placeholder="YYYY" aria-label="السنة"><span>/</span><input class="inp" data-dp="m" maxlength="2" inputmode="numeric" placeholder="MM" aria-label="الشهر"><span>/</span><input class="inp" data-dp="d" maxlength="2" inputmode="numeric" placeholder="DD" aria-label="اليوم"></div></div>
+      <div class="fld"><label for="payK">نوع الدفعة *</label><select id="payK"><option value="">— اختار النوع —</option><option value="adv">دفعة مقدمة</option><option value="ex">دفعة مستخلص</option></select></div>
+      <div class="fld wide" id="payEW"><label for="payE">تابعة لمستخلص *</label><select id="payE"></select></div>
+      <div class="fld wide"><label for="payN">ملاحظات</label><input class="inp" id="payN" placeholder="مثال: رقم الشيك أو التحويل"></div>
+    </div>
+    <div class="ctrls" style="margin:14px 0 0"><button class="btn danger" id="payDel">🗑 حذف الدفعة</button><span class="sp"></span><button class="btn" id="payC">إلغاء</button><button class="btn primary" id="payS">✓ حفظ الدفعة</button></div>
+  </div>
+  <div id="payList"></div>
+</div></div>
 
 <div class="cwarn" id="cloudWarn" role="alert" style="display:none"></div>
 <div class="toast" id="toast"></div>
@@ -565,14 +584,14 @@ function renderSkyline(){const sky=document.getElementById('skyline');sky.innerH
 function exActs(i,e,ei){const c=CONTRACTORS[i];
   if(!e.uid){const nx=c.ex.slice(ei+1).find(x=>x.uid);return nx?`<span style="font-size:12px;color:var(--muted)" title="الإكسل فيه بنود المستخلصين مجمّعة مع بعض">بنوده ضمن مستخلص ${nx.no}</span>`:'';}
   return '<button class="lnk">فتح ◀</button>';}
-function renderCards(){const cbar=document.getElementById('cbar');cbar.innerHTML='';const maxC=Math.max(1,...CONTRACTORS.map(ctot));
-  CONTRACTORS.forEach((c,i)=>{const tot=ctot(c);const rows=c.ex.map((e,ei)=>`<tr${e.uid?` class="go" data-uid="${e.uid}"`:''}><td class="n">${e.no}${e.u?'<span class="ubadge">مُضاف</span>':xlEdited(e.uid)?'<span class="ubadge">معدّل</span>':''}</td><td class="n">${fmtDate(e.d)}</td><td class="n">${fmt(e.v)}</td><td><span class="taxpill ${e.t===.05?'tax5':'tax14'}">${Math.round(e.t*100)}٪</span></td><td class="n">${fmt(e.v*(1+e.t))}</td><td>${exActs(i,e,ei)}</td></tr>`).join('');
-    const card=document.createElement('div');card.className='ccard';
-    card.innerHTML=`<div class="chead"><span class="dot" style="background:${c.color}"></span><div><div class="cname">${c.name}${c.u?` <button class="exbtn" data-act="ren" data-ci="${i}" title="تغيير اسم العقد" aria-label="تغيير اسم العقد">✎</button>`:''}</div><div class="cmeta">${en2ar(c.ex.length)} مستخلص — شامل الضريبة ${fmt(c.ex.reduce((s,e)=>s+e.v*(1+e.t),0))} ج.م</div>${cardLink(i)}</div>
-      <div class="cval"><div class="v num">${fmt(tot)}</div><div class="p num">${(pct(tot,GRAND)*100).toFixed(1)}٪ من المنصرف</div></div><span class="caret">▾</span><div class="ctrack"><i style="width:${tot/maxC*100}%;background:${c.color}"></i></div></div>
-      <div class="cbody"><table class="ex"><thead><tr><th>رقم المستخلص</th><th>التاريخ</th><th>القيمة (ج.م)</th><th>الضريبة</th><th>شامل الضريبة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    cardWire(card);card.querySelectorAll('[data-act]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const ci=+b.dataset.ci;needAuth(()=>renameContractor(ci));});card.querySelectorAll('tr.go').forEach(r=>r.onclick=()=>openExtract(i,r.dataset.uid));
-    card.querySelector('.chead').onclick=()=>card.classList.toggle('open');if(i===0)card.classList.add('open');cbar.appendChild(card);});}
+function renderCards(){const cbar=document.getElementById('cbar');const open=cbar.children.length?new Set([...cbar.querySelectorAll('.ccard.open')].map(x=>x.dataset.k)):null;cbar.innerHTML='';const maxC=Math.max(1,...CONTRACTORS.map(ctot));
+  CONTRACTORS.forEach((c,i)=>{const tot=ctot(c),pays=payOf(i),pd=pays.some(p=>p.t==='ex');const rows=c.ex.map((e,ei)=>`<tr${e.uid?` class="go" data-uid="${e.uid}"`:''}><td class="n">${e.no}${e.u?'<span class="ubadge">مُضاف</span>':xlEdited(e.uid)?'<span class="ubadge">معدّل</span>':''}</td><td class="n">${fmtDate(e.d)}</td><td class="n">${fmt(e.v)}</td><td><span class="taxpill ${e.t===.05?'tax5':'tax14'}">${Math.round(e.t*100)}٪</span></td><td class="n">${fmt(e.v*(1+e.t))}</td>${pd?`<td class="n">${fmt(paySum(pays.filter(p=>p.x===exRef(c.key,e))))||'—'}</td>`:''}<td>${exActs(i,e,ei)}</td></tr>`).join('');
+    const card=document.createElement('div');card.className='ccard';card.dataset.k=c.key;
+    card.innerHTML=`<div class="chead"><span class="dot" style="background:${c.color}"></span><div><div class="cname">${c.name}${c.u?` <button class="exbtn" data-act="ren" data-ci="${i}" title="تغيير اسم العقد" aria-label="تغيير اسم العقد">✎</button>`:''}</div><div class="cmeta">${en2ar(c.ex.length)} مستخلص — شامل الضريبة ${fmt(c.ex.reduce((s,e)=>s+e.v*(1+e.t),0))} ج.م${pays.length?` — المدفوع ${fmt(paySum(pays))} ج.م`:''}</div>${cardLink(i)}</div>
+      <div class="cval"><div class="v num">${fmt(tot)}</div><div class="p num">${(pct(tot,GRAND)*100).toFixed(1)}٪ من المنصرف</div></div><button class="btn paybtn">💵 دفعات${pays.length?` (${en2ar(pays.length)})`:''}</button><span class="caret">▾</span><div class="ctrack"><i style="width:${tot/maxC*100}%;background:${c.color}"></i></div></div>
+      <div class="cbody"><table class="ex"><thead><tr><th>رقم المستخلص</th><th>التاريخ</th><th>القيمة (ج.م)</th><th>الضريبة</th><th>شامل الضريبة</th>${pd?'<th>المدفوع</th>':''}<th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    cardWire(card);card.querySelector('.paybtn').onclick=ev=>{ev.stopPropagation();payOpen(coOf(c),'e:'+c.key);};card.querySelectorAll('[data-act]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const ci=+b.dataset.ci;needAuth(()=>renameContractor(ci));});card.querySelectorAll('tr.go').forEach(r=>r.onclick=()=>openExtract(i,r.dataset.uid));
+    card.querySelector('.chead').onclick=()=>card.classList.toggle('open');if(open?open.has(c.key):i===0)card.classList.add('open');cbar.appendChild(card);});}
 function finishSubRows(){const lat=new Map();MATRIX.forEach(mt=>{if(!mt||!mt.s.length)return;mt.s[mt.s.length-1].it.forEach(([ri,q,p,t])=>lat.set(ri,(lat.get(ri)||0)+(t||0)));});
   return SECTION_ITEMS.filter(g=>g.label.indexOf('التشطيبات — ')===0).map(g=>{let c=0,e=0;g.items.forEach(ri=>{const r=BOQ_ROWS[ri];c+=(r.q||0)*(r.p||0);e+=lat.get(ri)||0;});
     const codes=g.items.map(ri=>BOQ_ROWS[ri].a).filter(Boolean);const code=codes.length?(codes[0]===codes[codes.length-1]?codes[0]:codes[0]+' – '+codes[codes.length-1]):'';
@@ -757,12 +776,11 @@ async function linkSet(key,id){try{await pvSave('meta',o=>{o.links=o.links||{};O
   catch(e){console.error('link',e);toast('⚠ ربط العقد متحفظش، اربطه تاني من «العقد المرجعي»');return false;}}
 /* contract data arrived or changed: redraw what depends on it, but not on every poll */
 let LK_SIG='';
-function linkChanged(){const s=JSON.stringify([PV.state==='ready',PV.meta.links,PV.contracts,Object.values(PV.contractors).map(c=>[c.id,c.name])]);if(s===LK_SIG)return;LK_SIG=s;
+function linkChanged(){const s=JSON.stringify([PV.state==='ready',PV.meta.links,PV.contracts,PV.payments,Object.values(PV.contractors).map(c=>[c.id,c.name])]);if(s===LK_SIG)return;LK_SIG=s;
   if(nxNew&&nxNew.ctid&&!PV.contracts[nxNew.ctid]){sel.value='';buildNX('',false);}else if(nxRaw!=='')buildNX(nxRaw,false);else{pickUI();refUI();}
   if(pvC.value!==''&&pvS.value!=='')renderPV();renderCards();renderFullBOQ(document.getElementById('boqSearch').value);try{if(document.getElementById('wpArea').innerHTML)renderWip();}catch(e){}}
 /* create/save: the contract has to be known first, because it sets the rates */
-async function nxGo(){if(CLOUD&&PV.state!=='ready'&&PV.state!=='setup'){toast('⏳ بيراجع بيانات العقد…');pvLoad();for(let i=0;i<50&&!['ready','setup','err'].includes(PV.state);i++)await new Promise(r=>setTimeout(r,200));
-    if(PV.state!=='ready'&&PV.state!=='setup'){toast('⚠ مقدرتش أوصل لبيانات العقد، جرّب تاني');return;}
+async function nxGo(){if(CLOUD&&PV.state!=='ready'&&PV.state!=='setup'){if(!await pvReady())return;
     if(nxCt(nxRaw)){toast('المستخلص اتحسب دلوقتي على فئات العقد. راجع القيمة واضغط تاني');return;}}
   createExtract();}
 function nxFromCt(c){const k=linkedKey(c.id),co=coOfRec(PV.contractors[c.cid]);document.querySelector('.tab[data-v="contractors"]').click();document.querySelector('.subtab[data-s="nx"]').click();
@@ -912,6 +930,7 @@ function renameContractor(ci){if(nxEdit){toast('أنهِ التعديل الجا
 function refreshAn(){try{renderProgression();renderCmpChips();renderCompare();}catch(e){}}
 function takeLast(ci){const c=CONTRACTORS[ci];const e=c.ex[c.ex.length-1];if(!e||!e.u)return null;c.ex.pop();const si=MATRIX[ci].s.findIndex(x=>x.uid===e.uid);const snap=si>=0?MATRIX[ci].s.splice(si,1)[0]:null;c.next=e.no;return {e,snap,si};}
 function delExtract(ci){if(nxEdit){toast('أنهِ التعديل الجاري أو ألغِه أولاً');return;}const c=CONTRACTORS[ci];const e=c.ex[c.ex.length-1];if(!e||!e.u)return;
+  const pn=payOf(ci).filter(p=>p.x===exRef(c.key,e)||(c.u&&c.ex.length===1)).length;if(pn){toast('المستخلص ده عليه '+en2ar(pn)+' دفعة، انقلها أو امسحها من «دفعات» الأول');return;}
   if(!confirm('حذف مستخلص «'+e.no+'» للمقاول «'+c.name+'»؟\nلا يمكن التراجع عن الحذف.'))return;
   takeLast(ci);if(c.u&&!c.ex.length){CONTRACTORS.splice(ci,1);MATRIX.splice(ci,1);}
   Object.keys(nxState).forEach(k=>delete nxState[k]);saveUser();sel.value='';buildNX('',false);recompute();renderAll();refreshAn();toast('🗑 تم حذف مستخلص «'+e.no+'» للمقاول «'+c.name+'»');}
@@ -955,7 +974,7 @@ function restoreXl(ci,uid){if(nxEdit){toast('أنهِ التعديل الجار�
 document.getElementById('nxCancelEdit').addEventListener('click',()=>cancelEdit(false));
 document.getElementById('pvEdit').addEventListener('click',()=>{if(pvC.value!==''){const ci=+pvC.value,u=pvUid();needAuth(()=>editExtract(ci,u));}});
 document.getElementById('pvOrig').addEventListener('click',()=>{if(pvC.value!==''){const ci=+pvC.value,u=pvUid();needAuth(()=>restoreXl(ci,u));}});
-document.getElementById('pvDel').addEventListener('click',()=>{if(pvC.value!=='')needAuth(()=>{delExtract(+pvC.value);if(pvC.value!=='')pvC.dispatchEvent(new Event('change'));});});
+document.getElementById('pvDel').addEventListener('click',()=>{if(pvC.value!=='')needAuth(async()=>{const k=CONTRACTORS[+pvC.value].key,u=pvUid();if(!await pvReady()||pvC.value===''||CONTRACTORS[+pvC.value].key!==k||pvUid()!==u)return;delExtract(+pvC.value);if(pvC.value!=='')pvC.dispatchEvent(new Event('change'));});});
 window.addEventListener('beforeunload',ev=>{if(nxEdit){ev.preventDefault();ev.returnValue='';}});
 
 /* ---------- export / print ---------- */
@@ -996,9 +1015,9 @@ function buildSumm(A,V,pA,pV,adv,paid){const ins=A*.05,ded=A*.01,prevNet=pA-pA*.
   const cw=A-pA,cIns=cw*.05,cV=V-pV,cDed=cw*.01;
   return {L:[['إجمالي الأعمال',A],['تأمين الأعمال 5٪',ins],['القيمة المضافة',V],['خصم منبع (1٪)',ded],['الدفعات المقدمة',D],['السابق صرفه',P],['صافي المستحق للمقاول',A-ins+V-ded-D-P]],
     R:[['الأعمال الحالية',cw],['تأمين أعمال حالي',cIns],['قيمة مضافة حالية',cV],['خصم منبع حالي',cDed],['صافي المستخلص',cw-cIns+cV-cDed]]};}
-function pvSumm(){const ci=+pvC.value,si=+pvS.value;const cur=cumAV(ci,si),prev=si>0?cumAV(ci,si-1):{A:0,V:0};return buildSumm(cur.A,cur.V,prev.A,prev.V,numIn('pvAdv'),numIn('pvPaid'));}
+function pvSumm(){const ci=+pvC.value,si=+pvS.value;const cur=cumAV(ci,si),prev=si>0?cumAV(ci,si-1):{A:0,V:0};return paySumm('pv',cur.A,cur.V,prev,pvAuto());}
 function nxSumm(){const isNew=(nxRaw==='__new__');const ci=isNew?-1:+nxRaw;const n=isNew?0:MATRIX[ci].s.length;const prev=n?cumAV(ci,n-1):{A:0,V:0};
-  const t=(parseFloat(document.getElementById('nxTax').value)||14)/100;return buildSumm(prev.A+nxCurVal,prev.V+nxCurVal*t,prev.A,prev.V,numIn('nxAdv'),numIn('nxPaid'));}
+  const t=(parseFloat(document.getElementById('nxTax').value)||14)/100;return paySumm('nx',prev.A+nxCurVal,prev.V+nxCurVal*t,prev,nxAuto());}
 function summXls(S,ncol){const lw=Math.min(2,Math.max(1,ncol-6)),rw=2;const gap=ncol-(lw+1)-(rw+1);let h=`<tr><td colspan="${ncol}" style="border:none"></td></tr>`;
   const hd='background:#1B4965;color:#ffffff;font-weight:bold;text-align:right;';h+=`<tr><td colspan="${lw+1}" style="${hd}">ملخص المستخلص (تراكمي)</td>${gap>0?`<td colspan="${gap}" style="border:none"></td>`:''}<td colspan="${rw+1}" style="${hd}">ملخص المستخلص الحالي</td></tr>`;
   const cell=(x,last)=>x?`<td colspan="${lw}" style="text-align:right;font-weight:bold;${last?'background:#FFE699;':'background:#DCE6EE;'}">${esc(x[0])}</td><td style="text-align:right;mso-number-format:'\\#\\,\\#\\#0';${last?'background:#FFE699;font-weight:bold;':''}">${Math.round(x[1])}</td>`:`<td colspan="${lw+1}" style="border:none"></td>`;
@@ -1402,9 +1421,9 @@ function cloudInit(){if(!CLOUD)return;cloudUI();clSync();setInterval(()=>{if(doc
 /* ---------- settings: contractors and their contracts (private) ----------
    Kept in the table «private_stores», which only a logged-in user can read. Nothing here goes to localStorage or into this
    public page: the contract text itself is the row «tpl» (made by contracts/make_template.py in the project files).
-   Rows: contractors {id:{…}}, contracts {id:{cid,date,works,months,rows:[{h:1,a,d}|{id,a,d,u,q,p}]}}. */
+   Rows: payments {id:{ek|ct,t:'adv'|'ex',x,no,d,v,n}}, contractors {id:{…}}, contracts {id:{cid,date,works,months,rows:[{h:1,a,d}|{id,a,d,u,q,p}]}}. */
 const PV_URL=SB_URL+'/rest/v1/private_stores';
-const PV={state:'out',v:{},contractors:{},contracts:{},meta:{},tpl:null};/* state: out | load | ready | setup | err */
+const PV={state:'out',v:{},contractors:{},contracts:{},payments:{},meta:{},tpl:null};/* state: out | load | ready | setup | err */
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const SC_F=[['name','اسم الشركة / المقاول *','مثال: شركة … للمقاولات'],['cr','رقم السجل التجاري'],['croff','مكتب السجل التجاري','مثال: الإسكندرية'],['tax','رقم التسجيل الضريبي'],['addr','مقر الشركة'],
   ['rep','اسم ممثل الشركة في التوقيع'],['cap','صفته','مثال: رئيس مجلس الإدارة'],['nid','رقمه القومي'],['res','محل إقامته'],['tel','التليفون (مش بيظهر في العقد)'],['n','ملاحظات (مش بتظهر في العقد)']];
@@ -1417,8 +1436,8 @@ async function unpackTpl(s){const b=Uint8Array.from(atob(s.replace(/^gz:/,'')),c
   return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());}
 let PV_BUSY=false;
 async function pvLoad(){if(!CLOUD||!AUTH||PV_BUSY)return;PV_BUSY=true;const who=AUTH.email;if(PV.state!=='ready'){PV.state='load';pvUI();}
-  try{const {j}=await pvReq('?select=id,data,v&id=in.(contractors,contracts,meta'+(PV.tpl?'':',tpl')+')');if(!AUTH||AUTH.email!==who)return;
-    const g=id=>j.find(x=>x.id===id);['contractors','contracts','meta'].forEach(k=>{const x=g(k);if(x&&PV.v[k]>+x.v)return;PV[k]=x?jp(x.data,{}):{};PV.v[k]=x?+x.v:null;});ctRates(PV.contracts);
+  try{const {j}=await pvReq('?select=id,data,v&id=in.(contractors,contracts,payments,meta'+(PV.tpl?'':',tpl')+')');if(!AUTH||AUTH.email!==who)return;
+    const g=id=>j.find(x=>x.id===id);['contractors','contracts','payments','meta'].forEach(k=>{const x=g(k);if(x&&PV.v[k]>+x.v)return;PV[k]=x?jp(x.data,{}):{};PV.v[k]=x?+x.v:null;});ctRates(PV.contracts);
     if(!PV.tpl){const t=g('tpl');if(!t)throw new PvSetup();const files=await unpackTpl(t.data);if(!AUTH)return;PV.tpl=files;}PV.state='ready';}
   catch(e){if(!AUTH)return;console.error('private load',e);if(e instanceof PvSetup)PV.state='setup';else if(PV.state!=='ready')PV.state='err';}
   finally{PV_BUSY=false;pvUI();}pvSeed();}
@@ -1445,13 +1464,13 @@ async function pvPut(k,rec,was){let asked=false;return pvSave(k,o=>{const now=o[
     o[rec.id]=rec;});}
 async function pvTry(btn,fn){if(btn.disabled)return;btn.disabled=true;try{return await fn();}catch(e){console.error('private save',e);toast(AUTH?'⚠ متحفظش، راجع الاتصال وجرّب تاني':'⚠ متحفظش، سجّل الدخول وجرّب تاني');return false;}finally{btn.disabled=false;}}
 function pvAuthChanged(){if(AUTH){pvLoad();return;}
-  Object.assign(PV,{state:'out',v:{},contractors:{},contracts:{},meta:{},tpl:null});SC_CUR=null;CT=null;AX=null;$id('ax').style.display='none';$id('scForm').style.display=$id('ctForm').style.display='none';$id('scForm').innerHTML=$id('axBody').innerHTML='';
+  Object.assign(PV,{state:'out',v:{},contractors:{},contracts:{},payments:{},meta:{},tpl:null});SC_CUR=null;CT=null;AX=null;payClose();$id('ax').style.display='none';$id('scForm').style.display=$id('ctForm').style.display='none';$id('scForm').innerHTML=$id('axBody').innerHTML='';
   ['ctW','ctM'].forEach(i=>$id(i).value='');$id('ctInfo').innerHTML='';pvUI();}
 function pvUI(){linkChanged();const ok=PV.state==='ready';document.querySelectorAll('#settings .stbody').forEach(x=>x.style.display=ok?'':'none');
   const M={out:['🔐 بيانات المقاولين والعقود سرية، سجّل الدخول علشان تشوفها','دخول'],load:['⏳ بيحمّل البيانات…'],setup:['قاعدة البيانات ناقصها خطوة واحدة: شغّل ملف contracts-setup.sql في Supabase (SQL Editor)، وبعدها اضغط «جرّب تاني»','جرّب تاني'],err:['⚠ مفيش اتصال بقاعدة البيانات','جرّب تاني']}[CLOUD?PV.state:'setup'];
   $id('stGate').innerHTML=ok?'':`<div class="nx-empty">${M[0]}${M[1]?`<div style="margin-top:14px"><button class="btn" id="stGo" style="display:inline-flex">${M[1]}</button></div>`:''}</div>`;
   const b=$id('stGo');if(b)b.onclick=()=>AUTH?pvLoad():loginBox(null);
-  if(!ok){$id('scList').innerHTML=$id('ctList').innerHTML=$id('ctC').innerHTML=$id('ctF').innerHTML='';return;}renderSC();renderCT();}
+  if(!ok){$id('scList').innerHTML=$id('ctList').innerHTML=$id('ctC').innerHTML=$id('ctF').innerHTML='';return;}renderSC();renderCT();payRender();}
 
 /* ---- contractors ---- */
 let SC_CUR=null;/* {id,was} of the open form */
@@ -1462,8 +1481,8 @@ function renderSC(){const ws=arNorm($id('scQ').value).split(' ').filter(Boolean)
   $id('scList').innerHTML=!L.length?`<div class="nx-empty">${all.length?'مفيش مقاول مطابق للبحث.':'لسه مفيش مقاولين. اضغط «＋ إضافة مقاول» وابدأ.'}</div>`:
     `<div class="fbwrap"><table class="fboq"><thead><tr><th>المقاول</th><th>السجل التجاري</th><th>التسجيل الضريبي</th><th>ممثل الشركة</th><th>العقود</th><th>المستخلصات (ج.م)</th><th></th></tr></thead><tbody>${L.map(c=>{const m=scMissing(c),n=Object.values(PV.contracts).filter(x=>x.cid===c.id).length;
       return `<tr class="it"><td><b>${escA(c.name)}</b>${m.length?`<div style="font-size:12px;color:var(--amber-d)" title="${escA(m.join('، '))}">ناقص ${en2ar(m.length)} من بيانات العقد</div>`:''}</td><td>${escA(c.cr)}</td><td>${escA(c.tax)}</td><td>${escA(c.rep)}</td><td>${n?`<button class="exbtn" data-sc="list" data-id="${escA(c.id)}" title="عرض عقود المقاول">${en2ar(n)} ${n===1?'عقد':'عقود'} ◀</button>`:'—'}</td><td>${(E=>E.length?`<button class="exbtn" data-sc="ex" data-id="${escA(c.id)}" title="عرض المستخلصات">${fmt(E.reduce((s,e)=>s+ctot(e),0))} ◀</button>`:'—')(entsOf(c))}</td>
-      <td style="white-space:nowrap"><button class="exbtn" data-sc="edit" data-id="${escA(c.id)}">✎ تعديل</button><button class="exbtn" data-sc="ct" data-id="${escA(c.id)}">＋ عقد</button></td></tr>`;}).join('')}</tbody></table></div>`;
-  $id('scList').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(b.dataset.sc==='edit')scOpen(id);else if(b.dataset.sc==='ex'){const E=entsOf(PV.contractors[id]);if(E.length){goExtracts(CONTRACTORS.indexOf(E[0]));$id('pvCo').dispatchEvent(new Event('change'));}}else if(b.dataset.sc==='list'){$id('ctF').value=id;renderCT();document.querySelector('.subtab[data-s="ct"]').click();}else if(b.dataset.sc==='ct'){document.querySelector('.subtab[data-s="ct"]').click();ctOpen(null,id);}});}
+      <td style="white-space:nowrap"><button class="exbtn" data-sc="edit" data-id="${escA(c.id)}">✎ تعديل</button><button class="exbtn" data-sc="ct" data-id="${escA(c.id)}">＋ عقد</button><button class="exbtn" data-sc="pay" data-id="${escA(c.id)}">💵 دفعات</button></td></tr>`;}).join('')}</tbody></table></div>`;
+  $id('scList').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(b.dataset.sc==='edit')scOpen(id);else if(b.dataset.sc==='pay')payOpen(coOfRec(PV.contractors[id]));else if(b.dataset.sc==='ex'){const E=entsOf(PV.contractors[id]);if(E.length){goExtracts(CONTRACTORS.indexOf(E[0]));$id('pvCo').dispatchEvent(new Event('change'));}}else if(b.dataset.sc==='list'){$id('ctF').value=id;renderCT();document.querySelector('.subtab[data-s="ct"]').click();}else if(b.dataset.sc==='ct'){document.querySelector('.subtab[data-s="ct"]').click();ctOpen(null,id);}});}
 const scRead=()=>{const o={};SC_F.forEach(([k])=>o[k]=$id('sc_'+k).value.trim());return o;};
 const scDirty=()=>!!SC_CUR&&JSON.stringify(scRead())!==SC_CUR.t0;
 function scOpen(id){if(scDirty()&&!confirm('في بيانات مقاول متحفظتش. تكمّل من غير حفظ؟'))return;const c=id?PV.contractors[id]:{};if(!c)return;
@@ -1520,12 +1539,83 @@ async function ctSave(btn){const o=ctValid();if(!o)return false;const me=CT,id=C
   if(ok&&CT===me){CT.id=id;CT.was=at;}
   if(ok){const cur=linkedKey(id);if(ek!==cur&&!await linkSet(ek||cur,ek?id:null))return false;}
   if(ok&&CT===me){CT.t0=JSON.stringify(o);$id('ctTitle').textContent='تعديل عقد';$id('ctDelB').style.display='';ctInfo();}if(ok)toast('✓ اتحفظ العقد');return ok;}
-async function ctDel(c,b){if(linkedKey(c.id)){toast('العقد ده مربوط بمستخلصات. فك الربط من «مستخلصات سابقة» الأول');return;}if(!confirm('حذف عقد «'+((PV.contractors[c.cid]||{}).name||'')+'»'+(c.works?' ('+c.works+')':'')+'؟ مش هينفع يرجع.'))return;
+async function ctDel(c,b){if(Object.values(PV.payments).some(p=>!p.ek&&p.ct===c.id)){toast('العقد ده عليه دفعات مسجلة، امسحها من «دفعات» الأول');return;}if(linkedKey(c.id)){toast('العقد ده مربوط بمستخلصات. فك الربط من «مستخلصات سابقة» الأول');return;}if(!confirm('حذف عقد «'+((PV.contractors[c.cid]||{}).name||'')+'»'+(c.works?' ('+c.works+')':'')+'؟ مش هينفع يرجع.'))return;
   const ok=await pvTry(b,()=>pvSave('contracts',o=>{delete o[c.id];}));if(ok){if(CT&&CT.id===c.id)ctClose();toast('🗑 اتحذف العقد');}}
 $id('ctF').addEventListener('change',renderCT);$id('ctNew').onclick=()=>ctOpen(null,$id('ctF').value);$id('ctClose').onclick=()=>{if(ctDirty()&&!confirm('تقفل العقد من غير حفظ التعديلات؟'))return;ctClose();};
 $id('ctSave').onclick=()=>ctSave($id('ctSave'));$id('ctC').addEventListener('change',()=>{ctExOpts('');ctInfo();});$id('ctE').addEventListener('change',ctInfo);$id('ctAnnex').onclick=()=>axOpen();$id('ctDelB').onclick=()=>{const c=CT&&PV.contracts[CT.id];if(c)ctDel(c,$id('ctDelB'));};
 $id('ctView').onclick=()=>{const o=ctValid();if(o)ctPreview(o);};$id('ctWord').onclick=()=>{const o=ctValid();if(o)ctWord(o);};
-window.addEventListener('beforeunload',e=>{if(ctDirty()||scDirty()||AX){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(ctDirty()||scDirty()||AX||payDirty()){e.preventDefault();e.returnValue='';}});
+
+/* ---- payments to contractors ----
+   A payment belongs to a contract: ek = key of its extracts (a CONTRACTORS entry), or ct = a saved contract that has no extracts yet
+   (an advance is paid before the first one); once that contract gets extracts, the payment follows it. t = 'adv' or 'ex'; an 'ex'
+   payment names its extract by x (exRef) and keeps its number in case the extract is gone. */
+let PAY=null;/* open dialog: {co,f}; f = open form {id,was,t0} */
+const exRef=(key,e)=>e.uid?String(e.uid):'xl|'+key+'|'+e.no;
+const paySum=L=>L.reduce((s,p)=>s+p.v,0);
+const payCi=p=>{const k=p.ek||linkedKey(p.ct);return k?CONTRACTORS.findIndex(c=>c.key===k):-1;};
+const payOf=ci=>Object.values(PV.payments).filter(p=>payCi(p)===ci);
+const payTgt=p=>{const ci=payCi(p);return ci>=0?'e:'+CONTRACTORS[ci].key:'t:'+p.ct;};
+const payIn=tgt=>Object.values(PV.payments).filter(p=>payTgt(p)===tgt);
+/* extracts of a contract, with those that are out of the list while one of them is being edited */
+function payExs(tgt){const ci=tgt.startsWith('e:')?CONTRACTORS.findIndex(c=>c.key===tgt.slice(2)):-1;if(ci<0)return [];
+  return CONTRACTORS[ci].ex.concat(nxEdit&&nxEdit.ci===ci?[nxEdit.e,...nxEdit.laterEx]:[]);}
+/* wait for the private data; false when it can't be reached */
+async function pvReady(){if(CLOUD&&PV.state!=='ready'&&PV.state!=='setup'){toast('⏳ بيراجع بيانات العقد…');pvLoad();for(let i=0;i<50&&!['ready','setup','err'].includes(PV.state);i++)await new Promise(r=>setTimeout(r,200));
+    if(PV.state!=='ready'&&PV.state!=='setup'){toast('⚠ مقدرتش أوصل لبيانات العقد، جرّب تاني');return false;}}
+  return true;}
+function payOpen(co,tgt){needAuth(async()=>{if(!await pvReady())return;if(PV.state!=='ready'){toast('قاعدة البيانات ناقصها خطوة، افتح «الإعدادات»');return;}
+  PAY={co,f:null};$id('payT').textContent='دفعات «'+co+'»';$id('payForm').style.display='none';$id('payCt')._h=null;$id('pay').style.display='';payRender(tgt);});}
+function payClose(){PAY=null;$id('pay').style.display='none';$id('payList').innerHTML=$id('payE').innerHTML='';['payV','payN'].forEach(i=>$id(i).value='');}
+function payRender(tgt){if(!PAY)return;const E=CONTRACTORS.filter(c=>coOf(c)===PAY.co).map(c=>['e:'+c.key,labOf(c)]).concat(freeCts(PAY.co).map(c=>['t:'+c.id,ctLab(c)+' (لسه من غير مستخلصات)']));
+  const S=$id('payCt');setOpts(S,E.map(([v,l])=>optH(v,l)).join(''),tgt||S.value);if(S.selectedIndex<0&&E.length)S.selectedIndex=0;S.disabled=!!PAY.f;$id('payNew').disabled=!E.length||!!PAY.f;
+  if(!E.length){$id('payList').innerHTML='<div class="nx-empty">المقاول ده لسه ملوش عقد. اعمل العقد من «الإعدادات» الأول علشان الدفعة تتسجل عليه.</div>';return;}
+  const t=S.value,X=new Map(payExs(t).map(e=>[exRef(t.slice(2),e),e]));const L=payIn(t).sort((a,b)=>b.d.localeCompare(a.d)||String(b.at).localeCompare(String(a.at)));
+  const adv=paySum(L.filter(p=>p.t==='adv')),all=paySum(L);
+  $id('payList').innerHTML=!L.length?'<div class="nx-empty">لسه مفيش دفعات على العقد ده.</div>':`<div class="ctref"><span>دفعات مقدمة: <b>${fmt2(adv)}</b></span><span>دفعات مستخلصات: <b>${fmt2(all-adv)}</b></span><span>الإجمالي: <b>${fmt2(all)}</b> ج.م</span></div>
+    <div class="fbwrap axwrap"><table class="fboq"><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ (ج.م)</th><th></th></tr></thead><tbody>${L.map(p=>{const e=X.get(p.x);
+      return `<tr class="it"><td class="n">${escA(fmtDate(p.d))}</td><td>${p.t==='adv'?'دفعة مقدمة':'دفعة مستخلص '+escA(e?e.no:p.no)+(e?'':' <span class="tagover">المستخلص اتحذف</span>')}${p.n?`<div style="font-size:12px;color:var(--muted)">${escA(p.n)}</div>`:''}</td><td class="n">${fmt2(p.v)}</td><td><button class="exbtn" data-pay="${escA(p.id)}">✎ تعديل</button></td></tr>`;}).join('')}</tbody></table></div>`;
+  $id('payList').querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>payEdit(b.dataset.pay));}
+const payRead=()=>({v:$id('payV').value.trim(),d:['y','m','d'].map(k=>$id('payD').querySelector(`[data-dp=${k}]`).value.trim()).join('-'),t:$id('payK').value,x:$id('payK').value==='ex'?$id('payE').value:'',n:$id('payN').value.trim()});
+/* a real, complete date or '' */
+const payDate=s=>{const [y,m,d]=ar2en(s).split('-').map(Number),x=new Date(Date.UTC(y,m-1,d));return y>1999&&y<2100&&m&&d&&x.getUTCMonth()===m-1&&x.getUTCDate()===d?x.toISOString().slice(0,10):'';};
+const payDirty=()=>!!(PAY&&PAY.f)&&JSON.stringify(payRead())!==PAY.f.t0;
+const payLeave=()=>!payDirty()||confirm('الدفعة المفتوحة متحفظتش. تكمّل من غير حفظ؟');
+const payKind=()=>{$id('payEW').style.display=$id('payK').value==='ex'?'':'none';};
+function payEdit(id){if(!payLeave())return;const p=id?PV.payments[id]:{};if(!p)return;const n=new Date(),t=$id('payCt').value,E=payExs(t).slice().reverse(),k=t.slice(2);
+  const d=(p.d||[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-')).split('-');
+  $id('payFT').textContent=id?'تعديل دفعة':'دفعة جديدة';$id('payV').value=id?fmt2(p.v):'';['y','m','d'].forEach((x,i)=>$id('payD').querySelector(`[data-dp=${x}]`).value=d[i]);$id('payN').value=p.n||'';
+  $id('payK').querySelector('[value=ex]').disabled=!E.length;$id('payK').value=p.t||'';
+  $id('payE').innerHTML=optH('','— اختار المستخلص —')+E.map(e=>optH(exRef(k,e),`مستخلص ${e.no} — ${fmtDate(e.d)} — ${fmt(e.v*(1+e.t))} شامل الضريبة`)).join('');$id('payE').value=p.x||'';if($id('payE').selectedIndex<0)$id('payE').value='';
+  payKind();$id('payDel').style.display=id?'':'none';$id('payForm').style.display='';PAY.f={id:id||null,was:p.at||null};PAY.f.t0=JSON.stringify(payRead());payRender();$id('payForm').scrollIntoView({block:'nearest'});$id('payV').focus();}
+function payFormClose(){if(!PAY)return;PAY.f=null;$id('payForm').style.display='none';payRender();}
+async function paySave(){const me=PAY,f=me.f,o=payRead(),v=numV(o.v),d=payDate(o.d),t=$id('payCt').value;
+  if(!v){toast('اكتب مبلغ الدفعة بالأرقام');$id('payV').focus();return;}if(!d){toast('اكتب تاريخ الدفعة كامل (سنة/شهر/يوم)');return;}
+  if(!o.t){toast('اختار نوع الدفعة: مقدمة ولا مستخلص');$id('payK').focus();return;}
+  const e=o.t==='ex'?payExs(t).find(e=>exRef(t.slice(2),e)===o.x):null;if(o.t==='ex'&&!e){toast('اختار المستخلص اللي الدفعة تابعة له');$id('payE').focus();return;}
+  if(payIn(t).some(p=>p.id!==f.id&&p.v===r2(v)&&p.d===d&&p.t===o.t&&(p.x||'')===o.x)&&!confirm('في دفعة متسجلة بنفس المبلغ والتاريخ والنوع. تحفظ كمان واحدة؟'))return;
+  const rec={id:f.id||newId(),at:new Date().toISOString(),by:AUTH?AUTH.email:'',t:o.t,d,v:r2(v),n:o.n};rec[t.startsWith('e:')?'ek':'ct']=t.slice(2);if(e){rec.x=o.x;rec.no=e.no;}
+  const ok=await pvTry($id('payS'),()=>pvPut('payments',rec,f.was));if(!ok)return;if(PAY===me&&me.f===f)payFormClose();toast('✓ اتحفظت الدفعة');}
+async function payDelete(){const me=PAY,f=me.f,p=PV.payments[f.id];if(!p){payFormClose();return;}if(!confirm('حذف دفعة '+fmt2(p.v)+' ج.م بتاريخ '+fmtDate(p.d)+'؟ مش هينفع ترجع.'))return;
+  const ok=await pvTry($id('payDel'),()=>pvSave('payments',o=>{delete o[f.id];}));if(!ok)return;if(PAY===me&&me.f===f)payFormClose();toast('🗑 اتحذفت الدفعة');}
+$id('payX').onclick=()=>{if(payLeave())payClose();};$id('payNew').onclick=()=>payEdit(null);$id('payC').onclick=()=>{if(payLeave())payFormClose();};$id('payS').onclick=paySave;$id('payDel').onclick=payDelete;
+$id('payCt').addEventListener('change',()=>payRender());$id('payK').addEventListener('change',payKind);
+/* «الدفعات المقدمة» and «السابق صرفه» of a printed extract, from the recorded payments L of its contract. null = nothing recorded.
+   Advances: all dated up to the extract. Paid before: what was recorded on each earlier extract; an earlier extract with nothing
+   recorded counts as paid in full (its net after the advances), as it did before payments existed. n = snapshots before this one. */
+function payAuto(L,ci,n,date){if(!L.length)return null;const adv=d=>paySum(L.filter(p=>p.t==='adv'&&p.d<=d));let paid=0;const c=CONTRACTORS[ci];
+  for(let j=0;j<n;j++){const sn=MATRIX[ci].s[j],{A,V}=cumAV(ci,j);
+    /* two Excel extracts can share one snapshot: the one without a uid belongs to the next that has one */
+    const G=c.ex.filter((e,i)=>{const o=c.ex.slice(i).find(x=>x.uid);return o&&o.uid===sn.uid;}).map(e=>[e,L.filter(p=>p.x===exRef(c.key,e))]);
+    paid+=G.some(([,P])=>P.length)?G.reduce((s,[e,P])=>s+(P.length?paySum(P):e.v*(.94+e.t)),0):Math.max(0,A*.94+V-adv(sn.d)-paid);}
+  return {adv:adv(date),paid};}
+const pvAuto=()=>pvC.value===''||pvS.value===''||!MATRIX[+pvC.value].s[+pvS.value]?null:payAuto(payOf(+pvC.value),+pvC.value,+pvS.value,MATRIX[+pvC.value].s[+pvS.value].d);
+const nxAuto=()=>{const d=nxDateGet()||new Date().toISOString().slice(0,10);if(nxRaw==='')return null;
+  return nxRaw==='__new__'?payAuto(nxNew&&nxNew.ctid?payIn('t:'+nxNew.ctid):[],-1,0,d):payAuto(payOf(+nxRaw),+nxRaw,MATRIX[+nxRaw].s.length,d);};
+function paySumm(x,A,V,prev,au){const a=numIn(x+'Adv'),p=numIn(x+'Paid');return buildSumm(A,V,prev.A,prev.V,a!=null?a:au?au.adv:0,p!=null?p:au?au.paid:null);}
+[['pv',pvAuto],['nx',nxAuto]].forEach(([x,f])=>$id(x+'Xls').closest('.menu').addEventListener('toggle',e=>{if(!e.target.open)return;const au=f();
+  $id(x+'Adv').placeholder=au?fmt(au.adv):'0';$id(x+'Paid').placeholder=au?fmt(au.paid):'تلقائي';
+  $id(x+'AdvH').textContent=au?'محسوبة من الدفعات المسجلة. لو كتبت رقم هيتستخدم بدالها في الطباعة.':!CLOUD||PV.state==='ready'?'مفيش دفعات مسجلة على العقد ده.':AUTH?'⏳ الدفعات المسجلة لسه بتتحمّل.':'سجّل الدخول علشان الدفعات المسجلة تتحسب.';}));
 
 /* ---- annex: the contractor's own BOQ, picked from the project BOQ. Rows are kept by permanent id with their own text, quantity
    and rate, so a later change to the BOQ does not change a saved contract. ---- */

@@ -402,7 +402,7 @@
   </div></div>
   <div class="subview" id="sub-ct"><div class="stbody">
     <div class="sec-title"><h2>إنشاء عقد مقاول</h2><span class="hint">بنود العقد ثابتة — بتختار المقاول والأعمال، والقيمة بتتحسب من ملحقات العقد</span></div>
-    <div class="ctrls"><button class="btn primary" id="ctNew">＋ عقد جديد</button></div>
+    <div class="ctrls"><button class="btn primary" id="ctNew">＋ عقد جديد</button><span class="sp"></span><select id="ctF" aria-label="عرض عقود مقاول"></select></div>
     <div class="panel" id="ctForm" style="display:none;margin-bottom:16px">
       <h3 id="ctTitle">عقد جديد</h3><div class="ph">الخانة الفاضية بتطلع نقط في العقد علشان تتكتب بالإيد</div>
       <div class="stgrid">
@@ -1339,7 +1339,7 @@ function pvUI(){const ok=PV.state==='ready';document.querySelectorAll('#settings
   $id('stGate').innerHTML=ok?'':`<div class="nx-empty">${M[0]}${M[1]?`<div style="margin-top:14px"><button class="btn" id="stGo" style="display:inline-flex">${M[1]}</button></div>`:''}</div>`;
   const b=$id('stGo');if(b)b.onclick=()=>AUTH?pvLoad():loginBox(null);
   $id('nxNames').innerHTML=Object.values(PV.contractors).map(c=>`<option value="${escA(c.name)}">`).join('');
-  if(!ok){$id('scList').innerHTML=$id('ctList').innerHTML=$id('ctC').innerHTML='';return;}renderSC();renderCT();}
+  if(!ok){$id('scList').innerHTML=$id('ctList').innerHTML=$id('ctC').innerHTML=$id('ctF').innerHTML='';return;}renderSC();renderCT();}
 
 /* ---- contractors ---- */
 let SC_CUR=null;/* {id,was} of the open form */
@@ -1349,9 +1349,9 @@ function renderSC(){const ws=arNorm($id('scQ').value).split(' ').filter(Boolean)
   const L=all.filter(c=>{const h=arNorm(SC_F.map(([k])=>c[k]||'').join(' '));return ws.every(w=>h.includes(w));});
   $id('scList').innerHTML=!L.length?`<div class="nx-empty">${all.length?'مفيش مقاول مطابق للبحث.':'لسه مفيش مقاولين. اضغط «＋ إضافة مقاول» وابدأ.'}</div>`:
     `<div class="fbwrap"><table class="fboq"><thead><tr><th>المقاول</th><th>السجل التجاري</th><th>التسجيل الضريبي</th><th>ممثل الشركة</th><th>العقود</th><th></th></tr></thead><tbody>${L.map(c=>{const m=scMissing(c),n=Object.values(PV.contracts).filter(x=>x.cid===c.id).length;
-      return `<tr class="it"><td><b>${escA(c.name)}</b>${m.length?`<div style="font-size:12px;color:var(--amber-d)" title="${escA(m.join('، '))}">ناقص ${en2ar(m.length)} من بيانات العقد</div>`:''}</td><td>${escA(c.cr)}</td><td>${escA(c.tax)}</td><td>${escA(c.rep)}</td><td>${en2ar(n)}</td>
+      return `<tr class="it"><td><b>${escA(c.name)}</b>${m.length?`<div style="font-size:12px;color:var(--amber-d)" title="${escA(m.join('، '))}">ناقص ${en2ar(m.length)} من بيانات العقد</div>`:''}</td><td>${escA(c.cr)}</td><td>${escA(c.tax)}</td><td>${escA(c.rep)}</td><td>${n?`<button class="exbtn" data-sc="list" data-id="${escA(c.id)}" title="عرض عقود المقاول">${en2ar(n)} ${n===1?'عقد':'عقود'} ◀</button>`:'—'}</td>
       <td style="white-space:nowrap"><button class="exbtn" data-sc="edit" data-id="${escA(c.id)}">✎ تعديل</button><button class="exbtn" data-sc="ct" data-id="${escA(c.id)}">＋ عقد</button><button class="exbtn del" data-sc="del" data-id="${escA(c.id)}">🗑 حذف</button></td></tr>`;}).join('')}</tbody></table></div>`;
-  $id('scList').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(b.dataset.sc==='edit')scOpen(id);else if(b.dataset.sc==='ct'){document.querySelector('.subtab[data-s="ct"]').click();ctOpen(null,id);}else scDel(id,b);});}
+  $id('scList').querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(b.dataset.sc==='edit')scOpen(id);else if(b.dataset.sc==='list'){$id('ctF').value=id;renderCT();document.querySelector('.subtab[data-s="ct"]').click();}else if(b.dataset.sc==='ct'){document.querySelector('.subtab[data-s="ct"]').click();ctOpen(null,id);}else scDel(id,b);});}
 const scRead=()=>{const o={};SC_F.forEach(([k])=>o[k]=$id('sc_'+k).value.trim());return o;};
 const scDirty=()=>!!SC_CUR&&JSON.stringify(scRead())!==SC_CUR.t0;
 function scOpen(id){if(scDirty()&&!confirm('في بيانات مقاول متحفظتش. تكمّل من غير حفظ؟'))return;const c=id?PV.contractors[id]:{};if(!c)return;
@@ -1376,9 +1376,11 @@ const rowsTot=rows=>(rows||[]).reduce((s,r)=>s+(r.h?0:r2(r.q*r.p)),0);
 const rowsN=rows=>(rows||[]).filter(r=>!r.h).length;
 function ctOptions(v){$id('ctC').innerHTML='<option value="">— اختر المقاول —</option>'+Object.values(PV.contractors).sort(byName).map(c=>`<option value="${escA(c.id)}">${escA(c.name)}</option>`).join('');$id('ctC').value=v||'';}
 function renderCT(){if(CT)ctOptions($id('ctC').value);
-  const L=Object.values(PV.contracts).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.at).localeCompare(String(a.at)));
+  const F=$id('ctF'),all=Object.values(PV.contracts),fv=F.value,cn=id=>all.filter(x=>x.cid===id).length;
+  F.innerHTML=`<option value="">كل المقاولين (${en2ar(all.length)})</option>`+Object.values(PV.contractors).filter(c=>cn(c.id)).sort(byName).map(c=>`<option value="${escA(c.id)}">${escA(c.name)} (${en2ar(cn(c.id))})</option>`).join('');F.value=fv;if(F.selectedIndex<0)F.value='';
+  const L=all.filter(c=>!F.value||c.cid===F.value).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.at).localeCompare(String(a.at)));
   $id('ctList').innerHTML=!L.length?'<div class="nx-empty">لسه مفيش عقود محفوظة.</div>':`<div class="fbwrap"><table class="fboq"><thead><tr><th>المقاول</th><th>الأعمال</th><th>التاريخ</th><th>المدة</th><th>البنود</th><th>قيمة العقد (ج.م)</th><th></th></tr></thead><tbody>${L.map(c=>`<tr class="it"><td><b>${escA((PV.contractors[c.cid]||{}).name)}</b></td><td>${escA(c.works)}</td><td class="n">${escA(fmtDate(c.date))}</td><td>${c.months?escA(c.months)+' شهر':''}</td><td>${en2ar(rowsN(c.rows))}</td><td class="n">${fmt2(rowsTot(c.rows))}</td>
-    <td style="white-space:nowrap">${[['edit','✎ فتح'],['ax','📎 ملحقات العقد'],['view','👁 معاينة'],['word','⬇ Word']].map(([a,l])=>`<button class="exbtn" data-ct="${a}" data-id="${escA(c.id)}">${l}</button>`).join('')}<button class="exbtn del" data-ct="del" data-id="${escA(c.id)}">🗑 حذف</button></td></tr>`).join('')}</tbody></table></div>`;
+    <td style="white-space:nowrap">${[['edit','✎ فتح'],['ax','📎 ملحقات العقد'],['view','👁 معاينة'],['word','⬇ Word']].map(([a,l])=>`<button class="exbtn" data-ct="${a}" data-id="${escA(c.id)}">${l}</button>`).join('')}<button class="exbtn del" data-ct="del" data-id="${escA(c.id)}">🗑 حذف</button></td></tr>`).join('')}${L.length>1?`<tr class="sub"><td colspan="5">إجمالي ${en2ar(L.length)} عقود</td><td class="n">${fmt2(L.reduce((s,c)=>s+rowsTot(c.rows),0))}</td><td></td></tr>`:''}</tbody></table></div>`;
   $id('ctList').querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{const c=PV.contracts[b.dataset.id],a=b.dataset.ct;if(!c)return;
     if(a==='edit')ctOpen(c.id);else if(a==='ax'){if((CT&&CT.id===c.id)||ctOpen(c.id))axOpen();}else if(a==='view')ctPreview(c);else if(a==='word')ctWord(c);else ctDel(c,b);});}
 const ctRead=()=>({cid:$id('ctC').value,date:dpVal('ctDate'),works:$id('ctW').value.trim(),months:ar2en($id('ctM').value).trim(),rows:CT.rows});
@@ -1402,7 +1404,7 @@ async function ctSave(btn){const o=ctValid();if(!o)return false;const me=CT,id=C
   if(ok&&CT===me){CT.id=id;CT.was=at;CT.t0=JSON.stringify(o);$id('ctTitle').textContent='تعديل عقد';ctInfo();}if(ok)toast('✓ اتحفظ العقد');return ok;}
 async function ctDel(c,b){if(!confirm('حذف عقد «'+((PV.contractors[c.cid]||{}).name||'')+'»'+(c.works?' ('+c.works+')':'')+'؟ مش هينفع يرجع.'))return;
   const ok=await pvTry(b,()=>pvSave('contracts',o=>{delete o[c.id];}));if(ok){if(CT&&CT.id===c.id)ctClose();toast('🗑 اتحذف العقد');}}
-$id('ctNew').onclick=()=>ctOpen(null);$id('ctClose').onclick=()=>{if(ctDirty()&&!confirm('تقفل العقد من غير حفظ التعديلات؟'))return;ctClose();};
+$id('ctF').addEventListener('change',renderCT);$id('ctNew').onclick=()=>ctOpen(null,$id('ctF').value);$id('ctClose').onclick=()=>{if(ctDirty()&&!confirm('تقفل العقد من غير حفظ التعديلات؟'))return;ctClose();};
 $id('ctSave').onclick=()=>ctSave($id('ctSave'));$id('ctC').addEventListener('change',ctInfo);$id('ctAnnex').onclick=()=>axOpen();
 $id('ctView').onclick=()=>{const o=ctValid();if(o)ctPreview(o);};$id('ctWord').onclick=()=>{const o=ctValid();if(o)ctWord(o);};
 window.addEventListener('beforeunload',e=>{if(ctDirty()||scDirty()||AX){e.preventDefault();e.returnValue='';}});

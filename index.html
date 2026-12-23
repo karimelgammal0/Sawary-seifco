@@ -151,6 +151,17 @@
   .btn:hover{background:var(--slate);color:#fff;border-color:var(--slate)}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.xls:hover{background:var(--green);border-color:var(--green)}
+  /* phones: sections table as one block per section, summaries and filters wrap instead of widening the page */
+  @media screen and (max-width:640px){
+    .head-in{padding-inline:18px}.nx-summary{flex-wrap:wrap;gap:12px 22px}#sub-wip .ctrls .nx-summary{display:grid;grid-template-columns:1fr 1fr;width:100%}#sub-wip .ctrls>div:not(.search){flex-wrap:wrap}.search{margin-inline-start:0!important}
+    table.boq,table.boq tbody,table.boq tfoot{display:block}table.boq thead{display:none}
+    table.boq tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:11px 12px;border-top:1px solid var(--line-2)}
+    table.boq td{display:block;padding:0;border:0!important;background:none!important}table.boq td:first-child,table.boq td:last-child{grid-column:1/-1}table.boq td:first-child{font-weight:600}
+    table.boq td.n{font-size:12px}table.boq td:nth-child(n+2):nth-child(-n+4)::before{display:block;font:11px 'IBM Plex Sans Arabic',sans-serif;color:var(--muted);margin-bottom:2px}
+    table.boq td:nth-child(2)::before{content:'قيمة العقد'}table.boq td:nth-child(3)::before{content:'المنفذ'}table.boq td:nth-child(4)::before{content:'المتبقي'}
+    table.boq tr.secsub{background:#FAFBFC}#boqBody tr.secsub td:first-child{padding-inline-start:0}
+    table.boq tfoot tr{background:var(--ink);border-top:2px solid var(--amber)}table.boq tfoot td.n::before{color:#C9D3DA!important}table.boq tfoot td:last-child::before{content:'نسبة الإنجاز: ';font:11px 'IBM Plex Sans Arabic',sans-serif;color:#C9D3DA}
+  }
   @media print{nav.tabs,header,footer,.subtabs,.ctrls,.nx-top,.tabs{display:none!important}}
 
   .btn.primary{background:var(--green);color:#fff;border-color:var(--green)}

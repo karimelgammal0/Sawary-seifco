@@ -433,7 +433,7 @@
 <div id="ax" class="axm" style="display:none"><div class="axbox">
   <div class="axhead"><div><h3>ملحقات العقد: المقايسة</h3><div class="ph" id="axSub"></div></div><span class="sp"></span>
     <div class="nx-summary" style="margin:0"><div class="s"><div class="l">البنود المختارة</div><div class="v" id="axN">0</div></div><div class="s"><div class="l">إجمالي المقايسة (ج.م)</div><div class="v" id="axT">0</div></div></div></div>
-  <div class="ctrls" style="margin:12px 0"><div class="search">🔎<input id="axQ" placeholder="ابحث برقم البند أو الوصف…"></div><select id="axSec"></select>
+  <div class="ctrls" style="margin:12px 0"><div class="search">🔎<input id="axQ" placeholder="ابحث برقم البند أو الوصف…"></div><select id="axSec" aria-label="الباب"></select><select id="axGrp" aria-label="الباب الفرعي" style="display:none;max-width:340px"></select>
     <label class="chk"><input type="checkbox" id="axOnly"> المختار فقط</label></div>
   <div class="ctrls" style="margin:0 0 12px"><label class="chk"><input type="checkbox" id="axEx"> <span id="axExL"></span></label><label class="advf" id="axExW">كميتها من <select id="axExQ" style="min-width:0"><option value="boq">المقايسة</option><option value="ex">المنفذ في المستخلصات</option></select></label></div>
   <div class="fbwrap axwrap"><table class="fboq"><thead><tr><th style="width:44px"></th><th style="width:70px">رقم البند</th><th>البند</th><th style="width:60px">الوحدة</th><th style="width:110px">كمية المقايسة</th><th style="width:120px">كمية العقد</th><th style="width:120px">الفئة</th><th style="width:120px">الإجمالي</th></tr></thead><tbody id="axBody"></tbody></table></div>
@@ -1543,15 +1543,20 @@ const axExDef=ri=>{const d=axDef(ri);if($id('axExQ').value==='ex'||BOQ_ROWS[ri].
 $id('axEx').addEventListener('change',e=>{const on=e.target.checked;AX_EX.forEach((q,ri)=>{const id=ROW_ID[ri];if(!on)AX.delete(id);else if(!AX.has(id))AX.set(id,axExDef(ri));});if(on){$id('axOnly').checked=true;$id('axQ').value='';$id('axSec').value='';}axRender();});
 $id('axExQ').addEventListener('change',()=>{AX_EX.forEach((q,ri)=>{const id=ROW_ID[ri];if(AX.has(id))AX.set(id,axExDef(ri));});axRender();});
 const axDef=ri=>{const r=BOQ_ROWS[ri];return {q:n4(r.q),p:n4(r.p)};};
-function axVisible(){const ws=arNorm($id('axQ').value).split(' ').filter(Boolean),sec=$id('axSec').value,only=$id('axOnly').checked;
-  return BOQ_ROWS.map((r,ri)=>ri).filter(ri=>{if(!BOQ_ROWS[ri].it)return false;if(sec!==''&&ITEM_SEC[ri]!==+sec)return false;if(only&&!AX.has(ROW_ID[ri]))return false;
+/* headings under the chosen section; refilled only when the section changes, whoever changed it */
+function axGrpSync(){const g=$id('axGrp'),sec=$id('axSec').value;if(g.dataset.sec===sec)return;g.dataset.sec=sec;let h='';
+  if(sec!=='')BOQ_ROWS.forEach((r,ri)=>{if(r.it||r.sub||!r.a||MAIN_HEADS.has(r)||r.dep<1||r.dep>2)return;const L=axUnder(ri);if(!L.length||ITEM_SEC[L[0]]!==+sec)return;
+    const d=r.d.replace(/[\s:]+$/,'');h+=`<option value="${ri}">${r.dep>1?'\u00a0\u00a0\u00a0\u00a0':''}${escA(r.a)} ${escA(d.length>55?d.slice(0,55).trim()+'…':d)} (${en2ar(L.length)})</option>`;});
+  g.innerHTML='<option value="">كل الأبواب الفرعية</option>'+h;g.style.display=h?'':'none';}
+function axVisible(){axGrpSync();const gv=$id('axGrp').value,G=gv===''?null:new Set(axUnder(+gv));const ws=arNorm($id('axQ').value).split(' ').filter(Boolean),sec=$id('axSec').value,only=$id('axOnly').checked;
+  return BOQ_ROWS.map((r,ri)=>ri).filter(ri=>{if(!BOQ_ROWS[ri].it)return false;if(sec!==''&&ITEM_SEC[ri]!==+sec)return false;if(G&&!G.has(ri))return false;if(only&&!AX.has(ROW_ID[ri]))return false;
     if(!ws.length)return true;const h=arNorm((BOQ_ROWS[ri].a||'')+' '+boqFull(ri));return ws.every(w=>h.includes(w));});}
 let AX_VIS=new Set();
 function axRender(){if(!AX)return;const vis=axVisible(),H=headsFor(vis);AX_VIS=new Set(vis);let h='';
   CT.rows.filter(r=>!r.h&&!ID_ROW.has(r.id)&&AX.has(r.id)).forEach(r=>{h+=axItem(r.id,{a:r.a,d:r.d+' — بند اتشال من المقايسة',u:r.u,q:null,p:r.p},'gone');});
   BOQ_ROWS.forEach((r,ri)=>{if(AX_VIS.has(ri))h+=axItem(ROW_ID[ri],{a:r.a,d:boqFull(ri),u:r.u,q:r.q,p:r.p},'');
     else if(H.has(ri))h+=`<tr class="${rowClass(r)}"><td><input type="checkbox" data-axh="${ri}" aria-label="اختيار كل البنود تحت العنوان" title="اختيار كل البنود الظاهرة تحت العنوان"></td><td class="n">${r.a||''}</td><td colspan="6">${esc(boqFull(ri))}</td></tr>`;});
-  $id('axBody').innerHTML=h||'<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">مفيش بنود مطابقة.</td></tr>';axSum();}
+  $id('axBody').innerHTML=h||'<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">'+($id('axOnly').checked?'مفيش بنود مختارة هنا. شيل علامة «المختار فقط» عشان تشوف كل البنود.':'مفيش بنود مطابقة.')+'</td></tr>';axSum();}
 function axItem(id,r,cls){const x=AX.get(id);return `<tr class="it ${cls}" data-axr="${id}"><td><input type="checkbox" data-axi="${id}" aria-label="اختيار البند ${escA(r.a)}"></td><td class="n">${escA(r.a)}</td><td><div class="idesc">${escA(r.d)}</div></td><td>${escA(r.u)}</td><td class="n">${r.q!=null?fmt2(r.q):''}</td>
   <td><input class="bq" data-axq="${id}" inputmode="decimal" aria-label="كمية العقد" value="${x?escA(x.q):''}"><div class="over"></div></td><td class="n">${r.p!=null?fmt2(r.p):''}</td><td class="n" data-axt></td></tr>`;}
 function axSum(){let n=0,t=0;AX.forEach(x=>{n++;t+=r2((numV(x.q)||0)*(numV(x.p)||0));});$id('axN').textContent=en2ar(n);$id('axT').textContent=fmt2(t);
@@ -1575,7 +1580,7 @@ function axRows(){const bad=[...AX].find(([,x])=>!(numV(x.q)>0)||numV(x.p)==null
   const ris=[...AX.keys()].filter(id=>ID_ROW.has(id)).map(id=>ID_ROW.get(id)),S=new Set(ris),H=headsFor(ris),out=[];
   BOQ_ROWS.forEach((r,ri)=>{if(H.has(ri))out.push({h:1,m:MAIN_HEADS.has(r)?1:0,a:r.a||'',d:boqFull(ri)});else if(S.has(ri)){const x=AX.get(ROW_ID[ri]);out.push({id:ROW_ID[ri],a:r.a||'',d:boqFull(ri),u:r.u||'',q:numV(x.q),p:numV(x.p)});}});
   CT.rows.forEach(r=>{if(!r.h&&!ID_ROW.has(r.id)&&AX.has(r.id)){const x=AX.get(r.id);out.push(Object.assign({},r,{q:numV(x.q),p:numV(x.p)}));}});return out;}
-['axQ'].forEach(i=>$id(i).addEventListener('input',axRender));['axSec','axOnly'].forEach(i=>$id(i).addEventListener('change',axRender));
+['axQ'].forEach(i=>$id(i).addEventListener('input',axRender));['axSec','axGrp','axOnly'].forEach(i=>$id(i).addEventListener('change',axRender));
 $id('axClear').onclick=()=>{if(AX.size&&confirm('مسح كل البنود المختارة؟')){AX.clear();$id('axOnly').checked=false;axRender();}};
 $id('axCancel').onclick=()=>{if(axDirty()&&!confirm('تقفل من غير حفظ الملحقات؟'))return;axClose();};
 $id('axSave').onclick=async()=>{const rows=axRows();if(!rows)return;const old=CT.rows;CT.rows=rows;if(await ctSave($id('axSave')))axClose();else if(CT)CT.rows=old;};

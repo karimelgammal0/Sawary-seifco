@@ -216,7 +216,7 @@
   <div class="brand"><div class="eyebrow">Sawary · 6 Towers</div>
     <h1>مشروع صواري - 6Towers</h1>
     <p>متابعة المقايسة والمستخلصات · جهاز مدينة رشيد الجديدة</p>
-    <div class="asof">آخر تحديث للبيانات: <b>٢٣ ديسمبر ٢٠٢٦</b> — <span id="asofCount">٦ مقاولين</span></div>
+    <div class="asof">آخر تحديث للبيانات: <b>٢٦ ديسمبر ٢٠٢٦</b> — <span id="asofCount">٦ مقاولين</span></div>
     <div class="asof cloudbar" id="cloudBar" style="display:none"></div></div>
   <div class="ring-card"><div class="ring">
     <svg width="118" height="118" viewBox="0 0 118 118">
@@ -1747,7 +1747,10 @@ function ctLay(xml){const txt=p=>[...p.matchAll(/<w:t(?: [^>]*)?>([^<]*)/g)].map
     x.o=x.p.replace(/<w:pPr>.*?<\/w:pPr>/s,q=>{q=q.replace(/<w:spacing [^>]*\/>/,'');const r=q.search(/<w:(ind|jc|rPr)\b/);q=r<0?q.replace('</w:pPr>',sp+'</w:pPr>'):q.slice(0,r)+sp+q.slice(r);return /<w:pStyle /.test(q)?q.replace(/<w:pStyle [^>]*\/>/,m=>m+kp):q.replace('<w:pPr>','<w:pPr>'+kp);});});
   let i=0;return xml.replace(/<w:p[ >].*?<\/w:p>/gs,()=>{const x=P[i++];return x.t?x.o:'';}).replace(/<w:(header|footer)Reference [^>]*\/>/g,'');}
 /* The user's wording changes of 2026-12-23, on top of the template saved in the database. A template that already has them is left as it is. */
-function ctFix(xml){return xml.replace(/رقم بطاقة ضريبية رقم (\d+)-(\d+)-(\d+)/,'رقم تسجيل ضريبي $3$2$1').replace(/ صادرة فى \d+\/\d+/,'').replace('بعض اعمال متكاملة','بعض اعمال توريد وتركيب متكاملة')
+function ctFix(xml){const bold=x=>/<w:b\/>/.test(x)?x:x.replace(/<w:rFonts [^>]*\/>/g,m=>m+'<w:b/><w:bCs/>');let on=false;
+  /* bold (user's ask, 2026-12-26): the name of the works, and the contract value from the figure to the end of the words */
+  xml=xml.replace(/<w:r(?: [^>]*)?>.*?<\/w:r>/gs,x=>{if(x.includes('{{AMT}}'))on=true;const y=on||x.includes('{{WORKS}}')?bold(x):x;if(x.includes('{{WORDS}}'))on=false;return y;});
+  return xml.replace(/رقم بطاقة ضريبية رقم (\d+)-(\d+)-(\d+)/,'رقم تسجيل ضريبي $3$2$1').replace(/ صادرة فى \d+\/\d+/,'').replace('بعض اعمال متكاملة','بعض اعمال توريد وتركيب متكاملة')
   .replace(/<w:p[ >].*?<\/w:p>/gs,p=>/>\s*10\.1-\s*<\/w:t>/.test(p)?p.replace(/(>)\s*10\.1-\s*(<\/w:t>)/,'$1$2').replace(/<w:ind [^>]*\/>/,''):p);}
 function ctXml(c){const k=PV.contractors[c.cid]||{},t=rowsTot(c.rows),n=rowsN(c.rows);const [y,m,d]=(c.date||'').split('-');
   const V={DAY:y?new Date(+y,m-1,+d).toLocaleDateString('ar-EG',{weekday:'long'}):'',D:y&&+d,M:y&&+m,Y:y,NAME:k.name,CR:k.cr,CROFF:k.croff,TAX:k.tax,ADDR:k.addr,REP:k.rep,CAP:k.cap,NID:k.nid,RES:k.res,

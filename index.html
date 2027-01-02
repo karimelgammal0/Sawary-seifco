@@ -530,9 +530,9 @@ function incNo(no){const m=ar2en(no).match(/(\d+)/);const suf=no.replace(/[٠-٩
 let GRAND=0,REM=0,COMP=0;
 function recompute(){secExec();GRAND=CONTRACTORS.reduce((s,c)=>s+ctot(c),0);REM=SECTIONS.reduce((a,x)=>a+Math.max(0,x.c-x.e),0);COMP=pct(GRAND,BOQ_TOTAL);}
 function prevCumMap(ci){const m=new Map();const mt=MATRIX[ci];if(mt&&mt.s.length){mt.s[mt.s.length-1].it.forEach(([ri,q,p,t])=>m.set(ri,[q,p,t]));}return m;}
-/* quantities done by the other contractors (companies): ri -> {q,by:[[name,q]],own}; own = done under another contract of the same company, not part of q */
-function othersQtyMap(raw){const ci=raw==='__new__'?-1:+raw,co=ci>=0?coOf(CONTRACTORS[ci]):nxNew?nxNew.co:'';const m=new Map();
-  MATRIX.forEach((mt,i)=>{if(i===ci||!mt.s.length)return;const same=coOf(CONTRACTORS[i])===co;mt.s[mt.s.length-1].it.forEach(([ri,q])=>{if(Math.abs(q)<1e-9)return;const o=m.get(ri)||{q:0,by:[],own:0};if(same)o.own+=q;else{o.q+=q;o.by.push([CONTRACTORS[i].name,q]);}m.set(ri,o);});});return m;}
+/* quantities done under every other contract, the same company's included (user's rule): ri -> {q,by:[[name,q]]} */
+function othersQtyMap(raw){const ci=raw==='__new__'?-1:+raw,m=new Map();
+  MATRIX.forEach((mt,i)=>{if(i===ci||!mt.s.length)return;mt.s[mt.s.length-1].it.forEach(([ri,q])=>{if(Math.abs(q)<1e-9)return;const o=m.get(ri)||{q:0,by:[]};o.q+=q;o.by.push([CONTRACTORS[i].name,q]);m.set(ri,o);});});return m;}
 function execQtyMap(){const m=new Map();MATRIX.forEach(mt=>{if(!mt.s.length)return;mt.s[mt.s.length-1].it.forEach(([ri,q])=>m.set(ri,(m.get(ri)||0)+q));});return m;}
 function cleanLabel(d){const M=[['الموقع','الموقع'],['الخوازيق','الخوازيق'],['الخرسان','الخرسانة'],['المبان','المباني والحجر'],['المعدني','الأعمال المعدنية'],['العزل','العزل'],['الأبواب','الأبواب والشبابيك'],['التشطيب','التشطيبات'],['المصاعد','المصاعد'],['كييف','التكييف'],['تكييف','التكييف'],['الصحي','الأعمال الصحية والسباكة'],['الحريق','مكافحة الحريق'],['كهرباي','الأعمال الكهربائية'],['كهربائ','الأعمال الكهربائية'],['العينة','العينة']];for(const kv of M){if(d.indexOf(kv[0])>=0)return kv[1];}return d.replace(/[إأا]جمال[ىي]/,'').replace(/الأعمال|الاعمال|أعمال|اعمال/,'').replace(/\s+/g,' ').trim()||d;}
 const FINISH_GROUPS=[{kw:'البياض',label:'البياض والمحارة'},{kw:'GRC',label:'أعمال GRC'},{kw:'السيراميك',label:'التبليط والسيراميك والبورسلين'},{kw:'الأسقف',label:'الأسقف المعلقة'},{kw:'الرخام',label:'الرخام والجرانيت'},{kw:'الدهانات',label:'الدهانات'},{kw:'الموقع',label:'الموقع العام والأرصفة'}];
@@ -858,7 +858,7 @@ function buildNX(raw,resetNo){nxRaw=raw;if(raw!=='__new__')nxNew=null;pickUI();r
     const pv=prev.get(ri)||[0,0];const pQ=pv[0],pP=pv[1],remaining=nxRem(K,ri,prev,execAll);
     if(keep&&!keep.has(ri))return;const st=nxState[raw+'_'+ri]||{q:'',p:''},oth=others.get(ri);
     out+=`<tr class="it" data-ri="${ri}"><td class="n">${r.a||''}</td><td><div class="idesc">${r.d}${K&&!K.has(ri)?' <span class="outct">(مش في العقد)</span>':''}</div></td><td class="n">${r.p!=null?fmt2(nxRate(raw,ri,prev)):''}</td>
-      <td class="prev n" data-oth${oth&&oth.by.length?` title="${escA(oth.by.map(([n,q])=>n+': '+fmt2(q)).join('\n'))}"`:''}>${fmt2(oth?oth.q:0)}${oth&&oth.own?`<div class="outct" data-own>+ ${fmt2(oth.own)} في عقد تاني للمقاول</div>`:''}</td><td class="rem n" data-rem>${fmt2(remaining)}</td><td class="prev n">${fmt2(pQ)}</td><td class="calc n" data-curq>0</td>
+      <td class="prev n" data-oth${oth?` title="${escA(oth.by.map(([n,q])=>n+': '+fmt2(q)).join('\n'))}"`:''}>${fmt2(oth?oth.q:0)}</td><td class="rem n" data-rem>${fmt2(remaining)}</td><td class="prev n">${fmt2(pQ)}</td><td class="calc n" data-curq>0</td>
       <td><input class="qty" data-totq inputmode="decimal" value="${st.q}" placeholder="${fmt2(pQ)}"></td>
       <td class="prev pct">${(pP*100).toFixed(0)}٪</td><td class="calc pct" data-curp>0٪</td>
       <td><input class="qty" data-totp inputmode="decimal" value="${st.p}" placeholder="${(pP*100).toFixed(0)}"></td>
